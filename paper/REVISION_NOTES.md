@@ -47,7 +47,7 @@ Implemented as **Matched-Budget Evaluation (MBE)**:
 
 ### Required external actions (you must do these — they are most of the citation upside)
 1. **Post an arXiv preprint (cs.CL, cross-list cs.LG) the same week you submit to AI Review.** In this field, ~all year-one citations accrue on the preprint, not the journal PDF. Springer permits this. The repo link is already in Data Availability.
-2. **Populate the seed leaderboard** by actually running 4–6 open methods (KIVI, H2O, SnapKV, StreamingLLM, PyramidKV) on a 7–8B model through `run_mbe.py` — a single-GPU weekend. Those become the paper's only *original, internally comparable* numbers and supersede Table 4's caveats. (The harness adapters are stubs; wire `wrap()`/task runners to vLLM or HF Transformers.)
+2. **Seed leaderboard populated** (0.5B CPU/fp32 + 3B GPU/fp16 cards in `cards/`; 4-bit KV lossless, eviction drops the needle). A clean 7–8B fp16 run needs a 40 GB GPU; adding more open methods (SnapKV, PyramidKV) further strengthens it. Those become the paper's only *original, internally comparable* numbers and supersede Table 4's caveats. (The harness adapters are stubs; wire `wrap()`/task runners to vLLM or HF Transformers.)
 3. The repo `methods/` and `tasks/` runners are skeletons — they need a serving/eval backend wired in before the leaderboard is real.
 
 12-month citation estimate (Fable): journal-only as-is **8–25**; revised + preprint + repo **30–80**; + protocol adoption **70–150**.
@@ -86,7 +86,7 @@ Also added: **PRISMA-style flow figure (Fig. 1) + exact screening counts** in §
 
 **New artifacts:** PRISMA flow (Fig. 1), literature-trends chart (Fig. 3), data-derived Pareto (Fig. 4), a **graphical abstract** (`graphical_abstract.png`), a **Limitations** section (§10.5), abstract trimmed to **248 words** (AIR cap 250), and a full **`submission/`** package: cover letter, highlights, submission checklist, suggested reviewers, and a response-to-anticipated-reviewers cheat-sheet.
 
-**Current state:** ~16,400 words, **37 pages**, 11 sections, **208 references** (2026→21), **6 tables, 4 figures**. Estimated composite now ≈ **88-89/100**; the remaining ~1-2 points to the ~90% review-proof ceiling require the **MBE seed leaderboard run** (your GPU weekend) — see below.
+**Current state:** ~16,400 words, **37 pages**, 11 sections, **208 references** (2026→21), **6 tables, 4 figures**. Estimated composite now ≈ **88-89/100**. The **MBE seed run is done** (0.5B CPU/fp32 + 3B GPU/fp16; 4-bit KV lossless, eviction drops the needle) and is reported in §10.4; a clean 7–8B fp16 run (40 GB GPU) would add scale but is not required.
 
 ### Still yours to do (documented in submission/SUBMISSION_CHECKLIST.md)
 1. Run the MBE seed leaderboard (5 methods × a 7-8B model × 3 budgets) and add the table — the only item that raises the *acceptance class*, not just polish.

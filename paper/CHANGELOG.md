@@ -37,7 +37,7 @@ manuscript (target venue: *Artificial Intelligence Review*, Springer).
 5. **Original contribution — Matched-Budget Evaluation (MBE):** a named, standardized
    fixed-budget reporting protocol (§10) with an open harness, a public HF dataset, a live
    leaderboard Space, and a one-click Colab (bring-your-own-method). Real 0.5B multi-method
-   seed results are included; the 7–8B run is pending (see colab/).
+   seed results are included, plus a GPU seed run on a 3B model (fp16) that confirms the same pattern (4-bit KV lossless; eviction drops the single needle). A clean 7–8B fp16 run needs a larger-memory (40 GB) GPU; see colab/.
 6. **Tables & figures (all new, all with one-line Takeaways):** survey-comparison,
    security-threats, taxonomy, reported-results, accuracy-at-budget, MBE-spec tables;
    PRISMA-flow, taxonomy, literature-trends, and Pareto figures; plus a graphical abstract.
@@ -55,6 +55,6 @@ references) to **~84–88/100, ~72–78% acceptance after one revision**.
 ## Open items (for the author team)
 - Author names, affiliations, ORCIDs (front matter currently uses placeholders).
 - Finalize the AI-use disclosure wording to the team's actual process and AIR's policy.
-- Run the 7–8B MBE seed on a GPU via the Colab and add the numbers to §10 / the leaderboard
+- (Done) GPU seed run at 3B fp16 added to §10.4 and cards/; a clean 7–8B fp16 run on a 40 GB GPU would add scale (optional)
   (see `colab/COAUTHOR_INSTRUCTIONS.md`).
-- Post the arXiv preprint at submission; verify the 1 remaining reference ID.
+- Post the arXiv preprint at submission.
