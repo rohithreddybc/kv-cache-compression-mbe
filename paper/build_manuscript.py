@@ -151,61 +151,49 @@ P("Large language models · Key-value cache · Inference efficiency · "
 H1("1. Introduction")
 
 H2("1.1 The growth of context windows in large language models")
-P("Over the past decade, sequence modelling for natural language processing has "
-  "undergone a sequence of architectural transitions, each of which has reshaped "
-  "the dominant performance bottleneck. Early sequence-to-sequence models based on "
-  "recurrent and long short-term memory networks compressed an input sequence into a "
-  "single fixed-dimensional context vector. This recurrence imposed a strict "
-  "sequential dependency and limited the ability of the network to represent "
-  "long-range dependencies. The transformer architecture removed this dependency by "
-  f"replacing recurrence with global self-attention ({C['vaswani2017attention']}), "
-  "allowing any two tokens to interact directly regardless of their distance.")
-P("Self-attention introduced a different constraint. The dense attention operation "
-  "has quadratic time and memory complexity in the sequence length, and early "
-  f"models such as BERT ({C['devlin2019bert']}) and the first GPT models restricted "
-  "the context window to a few hundred tokens. Subsequent algorithmic and systems "
-  "advances, together with the demands of retrieval-augmented generation, document "
-  "analysis, and agentic applications, and aided by positional-extrapolation "
-  f"techniques ({C['peng2024yarn']}; {C['ding2024longrope']}), have extended "
-  "production context windows to hundreds of thousands of tokens. This expansion enables "
-  "new applications but imposes severe constraints on inference hardware, because "
-  "the attention states of all previously processed tokens must be retained for "
-  "reuse during generation.")
+P("Each architectural shift in sequence modelling has moved the dominant bottleneck. "
+  "Recurrent and long short-term memory models compressed an input into a single "
+  "fixed-size context vector, a recurrence that serialised computation and blurred "
+  "long-range dependencies. The transformer removed it, replacing recurrence with "
+  f"global self-attention ({C['vaswani2017attention']}) so any two tokens interact "
+  "directly regardless of distance.")
+P("Self-attention brought its own constraint: dense attention is quadratic in "
+  f"sequence length, so early models such as BERT ({C['devlin2019bert']}) and the "
+  "first GPT capped context at a few hundred tokens. Algorithmic and systems "
+  "advances, the demands of retrieval-augmented generation, document analysis, and "
+  f"agents, and positional-extrapolation techniques ({C['peng2024yarn']}; "
+  f"{C['ding2024longrope']}) have since pushed production windows to hundreds of "
+  "thousands of tokens. The gain is costly: every past token's attention state must "
+  "be retained for reuse during generation.")
 
 H2("1.2 The memory wall in generative inference")
-P("Autoregressive transformer inference is best understood as two regimes with "
-  "very different hardware behaviour: prefill and decoding. The prefill phase "
-  "processes the input prompt in a single parallel forward pass dominated by dense "
-  "matrix-matrix multiplications. These operations have high arithmetic intensity, "
-  "map efficiently onto the tensor cores of modern accelerators, and approach the "
-  "compute-bound roofline of the device.")
-P("Decoding behaves differently. Because each generated token is conditioned on all "
-  "previous tokens, the dense matrix-matrix products of prefill become "
-  "matrix-vector products with a query length of one. The arithmetic intensity "
-  "collapses, and the bottleneck shifts from compute to off-chip memory bandwidth. "
-  "This regime is the memory wall: the long-standing trend, first named by "
+P("Autoregressive inference splits into two regimes with very different hardware "
+  "behaviour. Prefill processes the prompt in one parallel pass of dense "
+  "matrix-matrix products; their high arithmetic intensity maps well onto tensor "
+  "cores and approaches the device's compute-bound roofline.")
+P("Decoding is the opposite. Each new token attends to all previous ones, so "
+  "prefill's matrix-matrix products become matrix-vector products with query length "
+  "one; arithmetic intensity collapses and the bottleneck moves from compute to "
+  "off-chip memory bandwidth. This is the memory wall, named by "
   f"{C['wulf1995memorywall']} and revisited for AI workloads by "
-  f"{C['gholami2024memorywall']}, in which compute throughput scales far faster than "
-  "memory bandwidth, leaving processing units stalled while data streams from memory "
-  f"({C['williams2009roofline']}). For decoding, generation latency is governed by "
-  "physical memory bandwidth rather than peak floating-point throughput.")
+  f"{C['gholami2024memorywall']}: compute throughput scales far faster than "
+  f"bandwidth, stalling processing units while data streams from memory "
+  f"({C['williams2009roofline']}). Decoding latency is set by memory bandwidth, not "
+  "peak floating-point throughput.")
 
 H2("1.3 The key-value cache bottleneck")
-P("The key-value (KV) cache is the central object of this memory-bandwidth "
-  "bottleneck. Rather than recomputing the key and value projections of all past "
-  "tokens at every step, which would incur quadratic cost, inference engines cache "
-  "these tensors and append the projections of each new token as it is generated, "
-  f"reducing per-step attention cost from quadratic to linear ({C['kwon2023paged']}). "
-  "The trade-off is a cache whose size grows linearly with context length, batch "
-  "size, layer count, and head dimension. For frontier models the dynamic cache can "
-  "rival or exceed the static weight footprint, and a single long-context request "
-  f"can consume tens of gigabytes of high-bandwidth memory ({C['hooper2024kvquant']}).")
-P("The operational consequences are direct. Throughput-oriented serving batches "
-  "many requests together, but the aggregate KV cache then forces small batch "
-  "sizes; exceeding the available memory triggers out-of-memory failures or "
-  "preemption, lowering throughput and raising cost per token. In multi-tenant "
-  "deployments the cache becomes the primary constraint on cluster economics "
-  f"({C['kwon2023paged']}; {C['li2025survey']}).")
+P("The KV cache sits at the centre of this bottleneck. To avoid recomputing the key "
+  "and value projections of every past token at each step (a quadratic cost), engines "
+  "cache them and append each new token's projections as it is generated, making "
+  f"per-step attention linear ({C['kwon2023paged']}). In return the cache grows "
+  "linearly with context length, batch size, layer count, and head dimension. For "
+  "frontier models it can rival or exceed the weight footprint, and one long-context "
+  f"request can consume tens of gigabytes of high-bandwidth memory ({C['hooper2024kvquant']}).")
+P("The consequences are direct. Throughput serving batches many requests, but the "
+  "aggregate cache then caps batch size; overrunning memory triggers out-of-memory "
+  "failures or preemption, cutting throughput and raising cost per token. In "
+  "multi-tenant deployments the cache becomes the main constraint on cluster "
+  f"economics ({C['kwon2023paged']}; {C['li2025survey']}).")
 
 H2("1.4 Relationship to existing surveys")
 P("Several recent surveys address KV cache optimisation, and we state our distinct "
@@ -220,22 +208,20 @@ P("Several recent surveys address KV cache optimisation, and we state our distin
   f"{C['wolters2024cim']} survey compute-in-memory hardware for transformers but do "
   f"not cover algorithmic or system-level compression in depth, while "
   f"{C['zhang2024agentmemory']} survey agent memory mechanisms without a hardware or "
-  "KV-cache focus. The most recent entrants confirm rather than close these gaps: "
+  "KV-cache focus. The most recent entrants confirm the gaps: "
   f"{C['zhen2025taming']} survey efficient inference serving broadly; "
   f"{C['xu2026kvstrategies']} organise methods into eviction, compression, hybrid "
-  "memory, novel attention, and combination strategies and map them to deployment "
-  f"scenarios; and {C['jiang2026systemaware']} adopt a system-behaviour (temporal, "
-  "spatial, structural) taxonomy of serving-time methods. None of these treats "
-  "multi-tenant KV cache security or long-horizon agentic degradation, and, "
-  "critically, none proposes a standardised evaluation protocol. Beyond "
-  "KV-cache-specific reviews, broader surveys of efficient inference "
-  f"({C['zhou2024effsurvey']}; {C['wan2024effllm']}; {C['miao2023serving']}), "
-  f"long-context modelling ({C['liu2025longcontext']}), efficient attention "
-  f"({C['sun2025effattn']}), and the hardware perspective ({C['li2024hwperspective']}) "
-  f"provide useful context; the roofline-based analysis of {C['yuan2024roofline']} is "
-  "closest in spirit to our hardware framing, though it treats LLM inference broadly "
-  "rather than centring the KV cache. Table 1 positions the present survey against "
-  "the KV-cache-specific works.")
+  "memory, novel attention, and combination strategies; and "
+  f"{C['jiang2026systemaware']} adopt a system-behaviour (temporal, spatial, "
+  "structural) taxonomy. None treats multi-tenant KV cache security or long-horizon "
+  "agentic degradation, and none proposes a fixed-budget reporting protocol. Broader "
+  f"surveys of efficient inference ({C['zhou2024effsurvey']}; {C['wan2024effllm']}; "
+  f"{C['miao2023serving']}), long-context modelling ({C['liu2025longcontext']}), "
+  f"efficient attention ({C['sun2025effattn']}), and hardware "
+  f"({C['li2024hwperspective']}) give context; the roofline analysis of "
+  f"{C['yuan2024roofline']} is closest to our framing but treats inference broadly "
+  "rather than centring the KV cache. Table 1 positions this survey against the "
+  "KV-cache-specific works.")
 P("Four things set this survey apart. Its organisation is hardware-first: every "
   "algorithmic, architectural, and system technique is tied back to the roofline and "
   "memory-traffic analysis of Section 3, and the four optimisation layers are read "
@@ -344,16 +330,15 @@ try:
 except Exception as e:
     print("PRISMA figure not embedded:", e)
 P("Inclusion required that a work either (a) reduces the memory or bandwidth cost of "
-  "the KV cache, (b) redesigns the attention or sequence-modelling mechanism to "
-  "bound that cost, (c) manages KV cache memory at the system or hardware level, or "
-  "(d) evaluates the accuracy, latency, or security consequences of the above. We "
-  "excluded work on training-time efficiency without an inference-memory component, "
-  "and modality-specific methods (for example vision-language caches) except where "
-  "they illustrate a general principle. Each method is described by a common set of "
-  "axes used throughout: the underlying mechanism, the achievable memory reduction, "
-  "the accuracy impact, the deployment prerequisite (training-free versus requiring "
-  "calibration or pre-training), and the hardware bottleneck it addresses. These "
-  "axes structure the comparative synthesis in Section 8.")
+  "the KV cache, (b) redesigns attention or sequence modelling to bound that cost, "
+  "(c) manages KV memory at the system or hardware level, or (d) evaluates the "
+  "accuracy, latency, or security consequences of these. We excluded training-time "
+  "efficiency without an inference-memory component, and modality-specific methods "
+  "(e.g. vision-language caches) except where they show a general principle. Each "
+  "method is described along common axes: mechanism, achievable memory reduction, "
+  "accuracy impact, deployment prerequisite (training-free versus calibration or "
+  "pre-training), and the hardware bottleneck addressed; these structure the synthesis "
+  "in Section 8.")
 P("Figure 2 summarises the resulting four-layer taxonomy and the cross-cutting "
   "concerns that the survey treats jointly.")
 try:
@@ -397,48 +382,42 @@ P("During prefill this is a dense matrix-matrix operation with high data reuse, 
   "accumulation.")
 
 H2("3.2 Compute-bound prefill versus memory-bound decoding")
-P("The two regimes can be separated quantitatively using the roofline model "
-  f"({C['williams2009roofline']}), which bounds achievable performance by either "
-  "peak compute or peak memory bandwidth as a function of arithmetic intensity "
-  "(floating-point operations per byte moved). Prefill, dominated by matrix-matrix "
-  "products with high reuse, sits on the compute-bound plateau and saturates the "
-  f"tensor cores of the accelerator ({C['dao2022flashattention']}). Decoding relies "
-  "on matrix-vector products; every generated token requires loading the model "
-  "weights and the entire growing KV cache from off-chip memory while performing "
-  "comparatively little arithmetic, placing it firmly in the memory-bandwidth-bound "
-  f"regime ({C['gholami2024memorywall']}). This divide implies that prefill and "
-  "decoding optimisations are largely distinct problems, a distinction we maintain "
-  f"throughout and which the roofline-based survey of {C['yuan2024roofline']} applies "
-  "to LLM inference more broadly.")
+P("The roofline model "
+  f"({C['williams2009roofline']}) separates the two regimes: it bounds performance by "
+  "peak compute or peak bandwidth as a function of arithmetic intensity (operations "
+  "per byte moved). Prefill, dominated by high-reuse matrix-matrix products, sits on "
+  f"the compute-bound plateau and saturates the tensor cores ({C['dao2022flashattention']}). "
+  "Decoding relies on matrix-vector products; each token loads the weights and the "
+  "entire growing KV cache from off-chip memory while doing little arithmetic, placing "
+  f"it firmly in the memory-bandwidth-bound regime ({C['gholami2024memorywall']}). "
+  "Prefill and decoding optimisations are therefore largely distinct problems, a "
+  f"distinction we keep throughout and which the roofline survey of {C['yuan2024roofline']} "
+  "applies to inference more broadly.")
 
 H2("3.3 Quantitative KV cache footprint")
 P("The static cache footprint is predictable. For batch size B, total context "
   "length T, L transformer layers, H_kv key-value heads, per-head dimension "
   "D_head, and P bytes per element, the KV cache size is")
 centered("M_KV = 2 · B · T · L · H_kv · D_head · P ,", italic=True)
-P("where the factor of two accounts for separate key and value tensors. As a "
-  "concrete illustration, a 70-billion-parameter model in 16-bit precision (P = 2) "
-  "with context length 8192 and batch size 16 carries roughly 140 GB of static "
-  "weights, while the KV cache exceeds 40 GB under a grouped-query configuration "
-  "(L = 80, H_kv = 8, D_head = 128); under full multi-head attention the same "
-  f"setting would require several hundred gigabytes ({C['hooper2024kvquant']}). "
-  "Scaling the context length toward 10^5 tokens for "
-  "retrieval-augmented generation, or increasing the batch size for throughput, "
-  "drives the cache past the weight footprint, at which point it becomes the hard "
-  "constraint on deployable hardware.")
+P("where the factor of two accounts for separate key and value tensors. For example, "
+  "a 70-billion-parameter model in 16-bit precision (P = 2) at context length 8192 "
+  "and batch size 16 carries about 140 GB of weights, while its KV cache exceeds "
+  "40 GB under grouped-query attention (L = 80, H_kv = 8, D_head = 128) and several "
+  f"hundred gigabytes under full multi-head attention ({C['hooper2024kvquant']}). "
+  "Pushing context toward 10^5 tokens, or raising batch size for throughput, drives "
+  "the cache past the weight footprint, where it becomes the hard constraint on "
+  "deployable hardware.")
 
 H2("3.4 Memory traffic and I/O constraints")
-P("The static footprint understates the problem because most throughput "
-  "degradation arises from traffic during active inference. Generating one token "
-  "requires moving the entire KV cache across the high-bandwidth-memory interface "
-  f"({C['kwon2023paged']}). With a device bandwidth of, for example, 2000 GB/s and a "
-  "40 GB cache, a single sequence is bounded near 50 tokens per second purely by "
-  "cache movement, before accounting for weights or system overhead; realised "
-  "throughput is lower still. Fragmentation compounds the issue: naive contiguous "
-  "allocation for variable-length sequences produces non-contiguous, misaligned "
-  "memory access patterns that depress effective bandwidth well below the silicon "
-  f"limit ({C['kwon2023paged']}). Addressing this requires changes at the kernel, "
-  "allocator, and architecture levels, which the remaining sections survey.")
+P("The static footprint understates the problem, since most throughput loss comes "
+  "from traffic during inference: generating one token moves the entire cache across "
+  f"the high-bandwidth-memory interface ({C['kwon2023paged']}). At 2000 GB/s with a "
+  "40 GB cache, a single sequence is bounded near 50 tokens per second by cache "
+  "movement alone, before weights or system overhead. Fragmentation compounds it: "
+  "naive contiguous allocation for variable-length sequences yields misaligned access "
+  f"patterns that depress effective bandwidth below the silicon limit ({C['kwon2023paged']}). "
+  "Fixing this needs changes at the kernel, allocator, and architecture levels, which "
+  "the rest of the survey covers.")
 
 # =====================================================================
 # 4. ALGORITHMIC COMPRESSION
@@ -446,20 +425,16 @@ P("The static footprint understates the problem because most throughput "
 H1("4. Algorithmic Compression and Data Reduction")
 
 H2("4.1 Low-precision quantization")
-P("Quantization reduces the number of bits used to represent each stored element. "
-  "It is useful to distinguish weight quantization, which compresses the static model "
-  "parameters, from KV cache quantization, which compresses the dynamic attention "
-  "states and reduces the factor P in the footprint equation. The two share "
-  "techniques but pose different problems, and this survey is concerned primarily with "
-  "the latter; we summarise the weight-quantization heritage only where its principles "
-  "transfer.")
+P("Quantization reduces the bits per stored element. Weight quantization compresses "
+  "static parameters; KV cache quantization compresses the dynamic attention states, "
+  "reducing the factor P in the footprint equation. The two share techniques but pose "
+  "different problems; we focus on the latter and draw on the weight-quantization "
+  "heritage only where its principles transfer.")
 H3("4.1.1 Activation outliers and channel-wise variance")
-P("The principal obstacle, established first in the weight- and "
-  "activation-quantization literature, is the presence of outliers: a small number of "
-  "channels exhibit magnitudes far larger than the rest, and uniform quantization "
-  "either clips them, corrupting the representation, or widens the step size, "
-  "injecting large quantization noise into the majority of well-behaved values "
-  f"({C['liu2024kivi']}). Two principles developed for weight quantization carry over "
+P("The main obstacle, from the weight- and activation-quantization literature, is "
+  "outliers: a few channels have far larger magnitudes than the rest, so uniform "
+  "quantization either clips them or widens the step size, injecting noise into the "
+  f"majority of well-behaved values ({C['liu2024kivi']}). Two principles developed for weight quantization carry over "
   "to the cache: migrating outlier magnitude from activations to weights through "
   f"per-channel smoothing, as in SmoothQuant ({C['xiao2023smoothquant']}); profiling "
   f"the activation distribution to protect salient channels, as in AWQ "
@@ -617,10 +592,10 @@ P("Evicting individual tokens fragments memory and forces unaligned fetches. "
 H2("4.3 Structural compaction: merging, low-rank projection, and learned compression")
 H3("4.3.1 Token merging and pooling")
 P("Whereas eviction discards information irreversibly, merging fuses correlated "
-  f"representations. Token merging ({C['bolya2023tome']}), originally developed for "
-  "vision transformers, applies bipartite matching to combine similar tokens and "
-  "has been adapted to attention caches to approximate the fixed-size state of "
-  "recurrent models, compressing the spatial dimension without wholesale deletion.")
+  f"representations. Token merging ({C['bolya2023tome']}), from vision transformers, "
+  "applies bipartite matching to combine similar tokens; adapted to attention caches, "
+  "it approximates the fixed-size state of recurrent models, compressing the sequence "
+  "axis without deletion.")
 H3("4.3.2 Cross-layer sharing and depth-wise merging")
 P("Adjacent middle-to-deep layers produce highly similar key and value tensors, "
   f"creating vertical redundancy. Cross-layer attention ({C['brandon2024cla']}) and "
@@ -706,11 +681,9 @@ P("Whereas algorithmic compression reduces the cost of an existing cache, "
   "with 32 heads caches 32 distinct KV tensors. Multi-query attention "
   f"({C['shazeer2019mqa']}) requires all query heads to share a single key and value "
   "projection, reducing the per-layer KV footprint by the head count. The cost is a "
-  "measurable quality reduction: the original formulation reports faster decoding with "
-  "a small degradation in output quality, and subsequent work attributes the gap to "
-  "the reduced diversity of key-value subspaces, which is most visible on tasks "
-  f"requiring precise retrieval and reasoning ({C['shazeer2019mqa']}; "
-  f"{C['ainslie2023gqa']}).")
+  "small quality reduction: the original reports faster decoding with some quality "
+  "loss, later attributed to reduced key-value subspace diversity, most visible on "
+  f"precise retrieval and reasoning ({C['shazeer2019mqa']}; {C['ainslie2023gqa']}).")
 H3("5.1.2 Grouped-query attention")
 P("Grouped-query attention interpolates between the two extremes by partitioning the "
   f"query heads into G groups that each share one key-value projection "
@@ -732,12 +705,10 @@ P("Larger context windows motivated stronger compression than head sharing alone
   "up-projection matrices are absorbed into the query and output projections, so the "
   "explicit content key and value tensors are never reconstructed (the decoupled "
   "rotary key component is retained explicitly); "
-  "this absorption is precisely what makes the method bandwidth-efficient, decoupling "
-  "the memory cost from the compute and compressing the representation before it "
-  "reaches memory. A "
-  "complication is compatibility with rotary positional embeddings "
-  f"({C['su2024rope']}), which require a dedicated pathway alongside the latent "
-  "payload to preserve relative position.")
+  "this absorption is what makes the method bandwidth-efficient, decoupling memory "
+  "cost from compute. Compatibility with rotary positional embeddings "
+  f"({C['su2024rope']}) requires a dedicated pathway alongside the latent payload to "
+  "preserve relative position.")
 H3("5.2.2 Post-training conversion")
 P("Pre-training a model from scratch with a latent architecture is expensive, so "
   "post-training conversion methods retrofit deployed multi-head models. These "
@@ -1078,21 +1049,18 @@ except Exception as e:
     print("Trends figure not embedded:", e)
 
 H2("8.2 Co-design and algorithmic-mathematical interference")
-P("Current practice increasingly combines orthogonal techniques, but naive stacking "
-  "can be counterproductive. Eviction and quantization interfere: "
-  "pruning old tokens shifts the attention distribution and creates new activation "
-  "outliers that exceed the ranges assumed by a fixed quantization grid, degrading "
-  f"reasoning. Q-Hitter ({C['zhang2024qhitter']}) characterises this interaction and "
-  "co-designs a token oracle that is robust to quantization, demonstrating that the "
-  "scales and the pruning schedule must be solved jointly rather than independently. "
-  f"GEAR ({C['kang2024gear']}) similarly composes quantization, low-rank, and sparse "
-  "terms so that their errors are complementary. As a rough guide, quantization "
-  "composes well with paging, offloading, and head-sharing architectures because "
-  "these are largely orthogonal to numerical precision; quantization composed with "
-  "aggressive eviction requires joint design to avoid outlier interference; and two "
-  "lossy compressors of the same kind (for example eviction plus merging) tend to "
-  "compound errors unless one is made aware of the other. The general principle is "
-  "that memory reductions multiply only when the methods are mutually aware.")
+P("Combining orthogonal techniques is increasingly common, but naive stacking can "
+  "backfire. Eviction and quantization interfere: pruning old tokens shifts the "
+  "attention distribution and creates new activation outliers beyond a fixed "
+  f"quantization grid, degrading reasoning. Q-Hitter ({C['zhang2024qhitter']}) "
+  "characterises this and co-designs a quantization-robust token oracle, showing the "
+  f"scales and pruning schedule must be solved jointly. GEAR ({C['kang2024gear']}) "
+  "likewise composes quantization, low-rank, and sparse terms so their errors are "
+  "complementary. As a rough guide: quantization composes well with paging, "
+  "offloading, and head-sharing (orthogonal to precision); quantization with "
+  "aggressive eviction needs joint design to avoid outlier interference; and two lossy "
+  "compressors of one kind (eviction plus merging) compound errors unless one is aware "
+  "of the other. Memory reductions multiply only when methods are mutually aware.")
 
 H2("8.3 Performance-accuracy Pareto frontiers")
 P("Deployment decisions are best framed as a three-dimensional Pareto trade-off "
@@ -1136,11 +1104,10 @@ except Exception as e:
 H1("9. Open Challenges and Future Directions")
 
 H2("9.1 Infinite-context serving")
-P("Architectural proposals now advertise context windows of a million tokens or "
-  "more, but caching a million-token sequence in 16-bit precision can require "
-  "hundreds of gigabytes even under grouped-query attention, exceeding a single "
-  "accelerator and straining a multi-accelerator node, so the advertised window is "
-  "rarely the economically deployable one. "
+P("Architectures now advertise million-token windows, but caching a million tokens "
+  "in 16-bit precision can need hundreds of gigabytes even under grouped-query "
+  "attention, exceeding one accelerator and straining a node, so the advertised "
+  "window is rarely the deployable one. "
   f"Rolling-buffer methods such as StreamingLLM ({C['xiao2024streamingllm']}) and "
   f"compressive memories such as Infini-attention ({C['munkhdalai2024infini']}) keep "
   "memory bounded, and positional-extrapolation methods such as YaRN "
@@ -1152,12 +1119,11 @@ P("Architectural proposals now advertise context windows of a million tokens or 
   "facts, without re-accumulating tensors, remains open.")
 
 H2("9.2 Degradation in long-horizon agentic loops")
-P("Aggressive eviction fails more severely in agentic settings, where models "
-  "recursively read tool outputs back into their own context. Such traces exhibit "
-  "two properties that ordinary eviction heuristics handle poorly: the cache grows "
-  "rapidly and unpredictably as external content is appended, and operationally "
-  "critical tokens, such as a base instruction issued at the start of the trace, "
-  "carry low running attention yet must never be discarded. At least three failure "
+P("Aggressive eviction fails worse in agentic settings, where models read tool "
+  "outputs back into their own context. Such traces break ordinary heuristics two "
+  "ways: the cache grows fast and unpredictably as external content is appended, and "
+  "operationally critical tokens (a base instruction issued at the start) carry low "
+  "running attention yet must never be discarded. At least three failure "
   "modes follow. First, instruction loss: as attention to an early constraint fades "
   "over thousands of tool calls, a naive manager evicts it and the agent violates its "
   "own rules. Second, evidence loss: distant retrieved facts needed for a late "
@@ -1177,10 +1143,10 @@ P("Aggressive eviction fails more severely in agentic settings, where models "
   f"Causal- and experience-graph memories ({C['zhang2026actmem']}; {C['ye2026memweaver']}) "
   "are the 2026 response, but they remain decoupled from the hardware-level cache they "
   "ultimately consume. "
-  "These policies are typically evaluated on task accuracy rather than on "
-  "their interaction with hardware-efficient, contiguous cache layouts, and "
-  "reconciling learned retention with paged, block-aligned memory remains an open "
-  "systems problem at the intersection of this survey's four layers.")
+  "These policies are evaluated on task accuracy, not on their interaction with "
+  "contiguous, hardware-efficient layouts; reconciling learned retention with paged, "
+  "block-aligned memory remains an open systems problem spanning this survey's four "
+  "layers.")
 
 H2("9.3 The benchmarking deficit")
 P("Progress is hard to measure because standard benchmarks do not test what "
@@ -1198,23 +1164,21 @@ P("Progress is hard to measure because standard benchmarks do not test what "
   "still fail multi-hop tracing, aggregation, and non-literal matching as length "
   f"grows. KV-cache-centric analyses such as SCBench ({C['li2025scbench']}) begin to "
   "close this gap on the task side. What remains missing is a reporting convention "
-  "that makes results comparable: methods are evaluated at different budgets, on "
-  "different models, with different system metrics. We address this directly in "
-  "Section 10 with the Matched-Budget Evaluation protocol, which standardises what to "
-  "report and at which fixed budgets, and which would make the author-reported "
-  "figures of Table 4 directly comparable.")
+  "that makes results comparable: methods are evaluated at different budgets, models, "
+  "and system metrics. Section 10 addresses this with Matched-Budget Evaluation, which "
+  "fixes what to report and at which budgets, making the author-reported figures of "
+  "Table 4 comparable.")
 
 H2("9.4 Multi-tenant isolation and cache security")
 P("Section 6.2 and Table 2 catalogue the demonstrated attacks; the open problem is a "
-  "defence that does not surrender the efficiency that motivates sharing. Current "
-  "mitigations sit at the extremes: full per-tenant isolation removes the leak but "
-  "forfeits prefix reuse, while selective and sensitivity-aware schemes recover most "
-  "of the benefit only under assumptions about which prefixes are sensitive. A "
-  "principled, low-overhead isolation model with provable guarantees, integrated into "
-  "the paging and scheduling layers rather than bolted on afterwards, is needed. The "
-  "problem is sharpened by its interaction with compression: an eviction policy whose "
-  "decisions depend on content can itself become an observable signal, so security "
-  "and compression must be co-designed rather than analysed in isolation.")
+  "defence that keeps the efficiency motivating sharing. Current mitigations sit at "
+  "the extremes: full per-tenant isolation removes the leak but forfeits prefix reuse, "
+  "while selective, sensitivity-aware schemes recover most of the benefit only under "
+  "assumptions about which prefixes are sensitive. What is needed is a principled, "
+  "low-overhead isolation model with provable guarantees, built into the paging and "
+  "scheduling layers rather than bolted on. Compression sharpens the problem: a "
+  "content-dependent eviction policy can itself become an observable signal, so "
+  "security and compression must be co-designed.")
 
 # =====================================================================
 # 10. MBE PROTOCOL
@@ -1238,25 +1202,24 @@ P("Section 9.3 argued that the central obstacle to measurable progress is not a 
   "axis, and is citable as an artifact, rather than a new task benchmark.")
 
 H2("10.1 The matched-budget principle")
-P("The defining choice of MBE is to compare methods at fixed key-value memory "
-  "budgets rather than at each method's own preferred operating point. A budget is the "
+P("MBE's defining choice is to compare methods at fixed key-value memory budgets, "
+  "not at each method's preferred operating point. A budget is the "
   "fraction of the full half-precision cache footprint that a method retains, measured "
   "in bytes (via the footprint equation of Section 3.3) so that the byte-level savings "
   "of quantization and the token-level savings of eviction lie on one axis: a four-bit "
   "cache and an eviction method that keeps one quarter of the tokens at half precision "
   "both count as a 25 percent budget. Methods report results at a common ladder of "
   "budgets: 50, 25, and 12.5 percent, with an optional aggressive 6.25 percent point. "
-  "Fixing the budget removes the most common source of "
-  "incomparability, in which one method reports near-lossless quality at a generous "
-  "budget while another reports a higher compression factor at lower quality, and the "
-  "two cannot be ranked. Under MBE, every method is read at the same memory cost, so "
-  "the accuracy-at-budget curve, rather than a single self-selected number, becomes "
-  "the unit of comparison.")
+  "Fixing the budget removes the commonest incomparability, where one method reports "
+  "near-lossless quality at a generous budget and another a higher compression factor "
+  "at lower quality, leaving the two unrankable. Under MBE every method is read at the "
+  "same memory cost, so the accuracy-at-budget curve, not a single self-selected "
+  "number, is the unit of comparison.")
 
 H2("10.2 The reporting suite")
-P("MBE fixes three axes. The model axis specifies a small, openly available suite "
-  "spanning scales and attention designs, so that results are not tied to a single "
-  "architecture. The task axis spans the behaviours that Section 9.3 showed degrade "
+P("MBE fixes three axes. The model axis is a small, open suite spanning scales and "
+  "attention designs, so results are not tied to one architecture. The task axis spans "
+  "the behaviours that Section 9.3 showed degrade "
   "differently under compression: long-document retrieval and question answering, "
   "multi-hop tracing and aggregation, instruction following under multiple "
   "instructions, chain-of-thought reasoning (which Section 8.3 identified as "
@@ -1304,8 +1267,8 @@ P("To lower the barrier to adoption, the protocol is released as an open, "
   "used open-source techniques (covering quantization, heavy-hitter eviction, "
   "sliding-window, and layer-adaptive methods), together with the KV Compression Card "
   "template and a versioned leaderboard. The harness pins the otherwise-free choices "
-  "that determine comparability -- exact model checkpoints, task subsets and prompt "
-  "templates, sequence lengths, and greedy decoding -- so that two compliant "
+  "that determine comparability (exact model checkpoints, task subsets and prompt "
+  "templates, sequence lengths, and greedy decoding), so that two compliant "
   "submissions are directly comparable. A seed set of reference cards, produced by "
   "this harness under the fixed budget ladder, populates the leaderboard and provides "
   "the first internally comparable cross-method picture, replacing the cross-setting "
@@ -1322,14 +1285,14 @@ P("To lower the barrier to adoption, the protocol is released as an open, "
   "weakness of accumulated-attention eviction on exact retrieval (Section 4.2), but it "
   "does not by itself establish that weakness and is not a verdict on the published "
   "StreamingLLM or H2O methods, whose faithful implementations retain useful retrieval "
-  "at small budgets -- the simplified adapters here measure the harness, not those "
-  "methods. Single-needle retrieval is moreover a weak probe of losslessness: as "
+  "at small budgets; the simplified adapters here measure the harness, not those "
+  "methods. Single-needle retrieval is also a weak probe of losslessness: as "
   "Sections 4.1.3 and 9.3 note, low-bit robustness is task-dependent and must be "
   "validated on instruction-following and reasoning, not retrieval alone. We also note "
   "an infrastructure constraint plainly: a clean half-precision test at 7-8B exceeds a "
   "free 16 GB accelerator, and loading the 7-8B model itself in four-bit (so that both "
   "weights and cache are quantized) compounds error and collapses retrieval for every "
-  "compressed configuration -- so the clean 7-8B run was not performed and would need a "
+  "compressed configuration, so the clean 7-8B run was not performed and would need a "
   "larger-memory (for example 40 GB) accelerator. The seed therefore validates the "
   "harness and the card format across two scales; a multi-task, model-scale "
   "leaderboard accrues as external methods are submitted as cards. "
@@ -1371,33 +1334,28 @@ P("The trajectory of large language model deployment is bound by the memory "
   "scaling inference is purely a compute problem: while prefill is compute-bound, "
   "autoregressive decoding is governed by the memory wall, and the KV cache is the "
   "object that turns generation from a compute-bound into a bandwidth-bound task.")
-P("We surveyed four complementary layers of mitigation. Algorithmic methods, namely "
-  "low-precision quantization, attention-guided eviction, and structural merging, "
-  "reduce the bytes stored or moved within the existing architecture. Architectural "
-  "methods such as grouped-query and latent attention, and recurrent or hybrid "
-  "state-space models, bound the cache by construction instead. System methods raise "
-  "utilisation and extend effective capacity through paged virtual memory, prefix "
-  "sharing, and tiered offloading. Hardware methods attack the bandwidth limit at the "
-  "silicon level, from decoding-optimised kernels and fusion to processing-in-memory. "
-  "These are "
-  "complementary to compute-reduction techniques such as sparsely activated "
-  f"mixture-of-experts models ({C['jiang2024mixtral']}), which lower active "
-  "computation but not the KV cache and therefore leave the memory wall in place. No "
-  "single technique dominates: the right choice depends on whether the deployment "
-  "prioritises exact long-range recall, edge memory limits, or the freedom to "
-  "pre-train, and the largest gains come from co-designing methods so their errors "
-  "remain complementary.")
-P("Two concerns deserve sustained attention as the field advances. Multi-tenant "
-  "KV cache sharing introduces real and demonstrated security risks that constrain "
-  "how aggressively efficiency optimisations can be deployed, and the absence of "
-  "standardised, memory-specific, end-to-end evaluation obscures genuine progress "
-  "and the degradation that compression introduces in long-context and agentic "
-  "settings. To make that progress measurable, we proposed Matched-Budget Evaluation "
-  "(Section 10), a reporting protocol and open harness under which methods are "
-  "compared at fixed memory budgets; we hope it lowers the barrier to honest, "
-  "comparable evaluation. Convergence of integrated compression, principled software "
-  "memory management, and purpose-built hardware offers a credible path past the "
-  "memory wall, provided that evaluation and isolation keep pace with efficiency.")
+P("We surveyed four complementary layers. Algorithmic methods (low-precision "
+  "quantization, attention-guided eviction, structural merging) reduce the bytes "
+  "stored or moved within the existing architecture. Architectural methods "
+  "(grouped-query and latent attention, recurrent or hybrid state-space models) bound "
+  "the cache by construction. System methods raise utilisation and extend capacity "
+  "through paged memory, prefix sharing, and tiered offloading. Hardware methods "
+  "attack the bandwidth limit in silicon, from decoding kernels and fusion to "
+  "processing-in-memory. All are complementary to compute-reduction techniques such as "
+  f"mixture-of-experts models ({C['jiang2024mixtral']}), which cut active computation "
+  "but not the cache and so leave the memory wall in place. No single technique "
+  "dominates: the choice depends on whether a deployment prioritises exact long-range "
+  "recall, edge memory limits, or freedom to pre-train, and the largest gains come "
+  "from co-designing methods so their errors stay complementary.")
+P("Two concerns deserve sustained attention. Multi-tenant cache sharing carries "
+  "demonstrated security risks that limit how aggressively efficiency can be deployed, "
+  "and the absence of standardised, memory-specific evaluation obscures real progress "
+  "and the degradation compression introduces in long-context and agentic settings. "
+  "To make progress measurable we proposed Matched-Budget Evaluation (Section 10), a "
+  "reporting protocol and open harness that compares methods at fixed memory budgets. "
+  "Convergence of integrated compression, principled memory management, and "
+  "purpose-built hardware offers a credible path past the memory wall, provided "
+  "evaluation and isolation keep pace with efficiency.")
 
 # =====================================================================
 # DECLARATIONS
