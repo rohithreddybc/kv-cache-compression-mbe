@@ -115,31 +115,31 @@ doc.add_paragraph()
 # ABSTRACT
 # =====================================================================
 H1("Abstract")
-P("The deployment of large language models (LLMs) at long context lengths is "
-  "increasingly limited by memory rather than compute. During autoregressive "
-  "decoding, the key-value (KV) cache, which stores the attention states of every "
-  "processed token, grows linearly with sequence length and batch size and must be "
-  "streamed in full for each generated token, making decoding "
-  "memory-bandwidth-bound and constituting the dominant bottleneck of modern "
-  "inference, a manifestation of the long-observed memory wall. "
-  "This survey gives a unified, hardware-aware treatment of techniques that mitigate "
-  "this bottleneck. We formalise it through the roofline model and a VRAM-footprint "
-  "analysis separating compute-bound prefill from memory-bound decoding, then "
-  "organise the literature into four complementary layers: algorithmic compression "
-  "(quantization, eviction and sparsification, and token, low-rank, or learned "
-  "merging); architectural redesign (multi-query and grouped-query attention, "
-  "low-rank latent attention, and recurrent or hybrid state-space models); "
-  "system-level management (paged memory, prefix sharing, cross-request transport, "
-  "and tiered offloading); and hardware acceleration (decoding kernels, fusion, and "
-  "processing-in-memory). For each we give the governing mechanism, achievable memory "
-  "reduction, and accuracy-latency trade-offs. Distinct from prior surveys, we (a) "
-  "unify the four layers under a co-design and Pareto-frontier framework, (b) "
-  "consolidate the evidence on multi-tenant KV cache security and side-channel "
-  "leakage, and (c) analyse cache degradation in long-horizon agentic loops. To "
-  "address the benchmarking deficit that obscures progress, we propose Matched-Budget "
-  "Evaluation (MBE), a standardised reporting protocol, released with an open harness, "
-  "under which methods are compared at fixed memory budgets. It targets researchers "
-  "and engineers combining KV cache optimisations under deployment constraints.")
+P("Deploying large language models (LLMs) at long context lengths is increasingly "
+  "limited by memory, not compute. During autoregressive decoding the key-value (KV) "
+  "cache, which stores the attention states of every token, grows linearly with "
+  "sequence length and batch size and must be streamed in full for each generated "
+  "token; this makes decoding memory-bandwidth-bound, the dominant bottleneck of "
+  "modern inference and a manifestation of the memory wall. This survey "
+  "gives a unified, hardware-aware treatment of the mitigations. We formalise the "
+  "bottleneck through the roofline model and a VRAM-footprint analysis separating "
+  "compute-bound prefill from memory-bound decoding, then organise the literature into "
+  "four complementary layers: algorithmic compression (quantization, eviction and "
+  "sparsification, and token, low-rank, or learned merging); architectural redesign "
+  "(multi-query and grouped-query attention, low-rank latent attention, and recurrent "
+  "or hybrid state-space models); system-level management (paged memory, prefix "
+  "sharing, cross-request transport, and tiered offloading); and hardware acceleration "
+  "(decoding kernels, fusion, and processing-in-memory). For each we give the "
+  "governing mechanism, achievable memory reduction, and accuracy-latency trade-offs. "
+  "Relative to prior KV-cache-specific surveys, we (a) unify the four layers under a "
+  "co-design and Pareto-frontier framework, (b) consolidate the evidence on "
+  "multi-tenant KV cache security and side-channel leakage, and (c) analyse cache "
+  "degradation in long-horizon agentic loops. To address the benchmarking deficit "
+  "that obscures progress, we propose Matched-Budget Evaluation (MBE), a fixed-budget "
+  "reporting protocol accompanied by an initial open harness and seed reference cards; "
+  "these seed results validate the reporting mechanics rather than full-scale model "
+  "coverage. It targets researchers and engineers combining KV cache "
+  "optimisations under deployment constraints.")
 
 H1("Keywords")
 P("Large language models · Key-value cache · Inference efficiency · "
@@ -239,7 +239,7 @@ P("Four things set this survey apart. Its organisation is hardware-first: every 
   "artifact.")
 
 make_table(
-    headers=["Survey (year)", "Primary taxonomy / angle", "HW / PIM", "Co-design", "Security", "Agentic", "Eval protocol"],
+    headers=["Survey (year)", "Primary taxonomy / angle", "HW / PIM", "Co-design", "Security", "Agentic", "Fixed-budget reporting"],
     rows=[
         [f"{C['li2025survey']}", "Token / model / system", "Medium", "Partial", "No", "No", "No (datasets listed)"],
         [f"{C['shi2024keep']}", "Train / deploy / infer phase", "Low", "No", "No", "No", "No (metrics listed)"],
@@ -251,13 +251,16 @@ make_table(
         [f"{C['zhang2024agentmemory']}", "Agent memory mechanisms", "None", "No", "No", "Yes", "No (agent tasks)"],
         ["This survey (2026)", "Algorithmic / architectural / system / hardware (4-layer)", "High", "Yes", "Yes", "Yes", "Proposed (MBE)"],
     ],
-    caption="Table 1. Positioning of this survey against existing reviews of KV cache and inference "
-            "efficiency. No prior survey jointly covers multi-tenant security and agentic degradation, "
-            "and no prior survey proposes a fixed-budget reporting protocol; task benchmarks (e.g. SCBench) "
-            "and harnesses (e.g. KVPress) exist but are consumed by, not equivalent to, the reporting card "
-            "proposed here (right-most column). "
-            "Takeaway: this survey occupies an unfilled niche, defined by the security, agentic, and "
-            "evaluation-protocol columns that are empty for every other entry.",
+    caption="Table 1. Scoped positioning of this survey against existing KV-cache and "
+            "inference-efficiency reviews. Columns: HW/PIM = depth of hardware and processing-in-memory "
+            "coverage; Co-design = treats interactions between stacked methods; Security = multi-tenant "
+            "cache side channels; Agentic = degradation in long-horizon agent loops; Fixed-budget "
+            "reporting = a standardised matched-budget reporting protocol. We did not find a prior "
+            "KV-cache-specific survey that jointly covers multi-tenant security and agentic degradation or "
+            "proposes a fixed-budget reporting protocol; adjacent task benchmarks (e.g. SCBench) and "
+            "harnesses (e.g. KVPress) exist but are consumed by, not equivalent to, the reporting card "
+            "proposed here. Takeaway: this survey occupies a scoped niche defined by the security, "
+            "agentic, and fixed-budget-reporting columns that are empty for every other entry.",
     widths=[1.35, 1.85, 0.6, 0.65, 0.65, 0.6, 0.95],
 )
 
@@ -297,12 +300,19 @@ P("This survey follows a structured protocol so that its coverage is reproducibl
   "support it, published primarily between 2019 and 2026, while retaining seminal "
   "earlier work on attention and the roofline model for context.")
 P("Sources were identified through three complementary channels, with a search "
-  "cut-off of June 2026: (i) keyword and semantic search of scholarly aggregators "
+  "cut-off of 15 June 2026: (i) keyword and semantic search of scholarly aggregators "
   "indexing Semantic Scholar, arXiv, and Scopus; (ii) a full-text peer-reviewed "
   "corpus; and (iii) forward and backward citation tracing from the most cited "
   "methods and from the surveys in Table 1. Search terms combined the concepts of KV "
   "cache, attention cache, quantization, eviction, sparsity, paged attention, latent "
-  "attention, state-space models, processing-in-memory, and long-context inference. "
+  "attention, state-space models, processing-in-memory, and long-context inference; "
+  "representative Boolean queries included (\"KV cache\" AND (compression OR "
+  "quantization OR eviction OR \"low rank\")), (\"key-value cache\" AND (paged OR "
+  "offload OR \"prefix sharing\")), and (attention AND (\"state space\" OR \"linear "
+  "attention\" OR \"multi-query\" OR \"latent attention\")). Records from the three "
+  "channels were merged and de-duplicated by title and arXiv identifier, collapsing "
+  "preprint and archival versions of one work to a single entry; the full query set "
+  "and per-source notes are given in Supplementary Table S1. "
   "We prioritised publications at machine-learning, systems, and architecture venues "
   "(for example NeurIPS, ICML, ICLR, ACL, MLSys, OSDI, SOSP, ASPLOS, and ISCA) and "
   "peer-reviewed journals, supplemented by influential preprints that introduced "
@@ -339,6 +349,18 @@ P("Inclusion required that a work either (a) reduces the memory or bandwidth cos
   "accuracy impact, deployment prerequisite (training-free versus calibration or "
   "pre-training), and the hardware bottleneck addressed; these structure the synthesis "
   "in Section 8.")
+P("For each included method we coded a common extraction schema, used throughout and "
+  "in Tables 3-5: method family; model(s) evaluated; task(s) or benchmark; the "
+  "KV-budget definition used; numeric precision; reported memory reduction; reported "
+  "accuracy or quality metric; reported latency or throughput; hardware; and an "
+  "evidence-status label. Evidence status uses six tags: [PR] peer-reviewed or "
+  "accepted archival publication; [PP] preprint; [ART] open-source artifact or system "
+  "repository; [BENCH] benchmark paper or resource; [SIM] simulation or architecture "
+  "proposal; and [VENDOR] vendor or tooling report. These tags appear in Tables 4 and "
+  "5 so that claims resting on preprints or prototypes are not read as settled "
+  "archival results, which matters because many 2025-2026 entries are recent "
+  "preprints. The coded values and the retained-work list with labels are provided in "
+  "Supplementary Tables S2 and S3.")
 P("Figure 2 summarises the resulting four-layer taxonomy and the cross-cutting "
   "concerns that the survey treats jointly.")
 try:
@@ -810,7 +832,12 @@ P("Prefix sharing improves efficiency but weakens tenant isolation, and a growin
   f"work suggested ({C['wang2026optileak']}), and the KV cache itself becomes a lever "
   f"for latency denial-of-service that exhausts the global cache to induce "
   f"head-of-line blocking ({C['wang2026latencydos']}). "
-  "Table 2 organises the reported threats and mitigations. "
+  "Table 2 organises the reported threats and mitigations. The reported threats fall "
+  "into five types: timing side channels, prefix-cache membership inference, prompt "
+  "reconstruction, direct KV inversion, and cache-policy leakage (where a "
+  "content-dependent eviction or sharing decision is itself observable); Section 9.4 "
+  "maps these against the mitigation trade-offs of per-tenant isolation, selective "
+  "sharing, obfuscation or encryption, and constant-time serving. "
   "We treat security as a first-class design axis rather than an afterthought, since "
   "it directly constrains how aggressively prefix sharing can be deployed and, as "
   "Section 9.4 notes, interacts with compression because eviction bias can itself "
@@ -962,9 +989,10 @@ make_table(
         ["Hardware", "FlashDecoding++, NeuPIMs, PIM/FPGA", "Decode kernels, in-memory compute", "Bandwidth / energy gains", "Lossless", "Specialised hardware", "Bandwidth, von Neumann"],
     ],
     caption="Table 3. Taxonomy of KV cache optimisation families. Reduction figures are indicative ranges "
-            "from the cited literature. Takeaway: architectural, system, and hardware methods are "
-            "lossless but need pre-training or special hardware, whereas algorithmic methods are "
-            "training-free but trade accuracy for higher compression; the column to optimise is set by "
+            "from the cited literature. Takeaway: system and hardware methods are exact (they change how "
+            "the cache is stored or computed, not its contents) and architectural methods are near-lossless "
+            "but require pre-training, conversion, special kernels, or hardware, whereas algorithmic methods "
+            "are training-free but trade accuracy for higher compression; the column to optimise is set by "
             "the deployment's hardware bottleneck.",
     widths=[0.9, 1.5, 1.5, 1.0, 1.2, 1.1, 0.9],
 )
@@ -977,24 +1005,26 @@ P("To complement the qualitative families, Table 4 lists representative methods 
   "open problem discussed in Section 9.3.")
 
 make_table(
-    headers=["Method", "Type", "Reported setting", "Reported result"],
+    headers=["Method", "Type", "Reported setting", "Reported result", "Ev."],
     rows=[
-        ["MiniCache", "Cross-layer merge", "LLaMA-2-7B, 4-bit, ShareGPT", "up to 5.0x compression, ~5x throughput, near-lossless"],
-        ["GEAR", "Quant + low-rank + sparse", "4-bit KV", "2.29x peak-memory and 2.38x throughput, near-lossless"],
-        ["PyramidInfer", "Layer-wise eviction", "throughput benchmark", ">54% KV memory cut, 2.2x throughput"],
-        ["ClusterKV", "Semantic-cluster recall", "32K context, 1-2K budget", "~2x faster latency, ~2.5x throughput, negligible loss"],
-        ["KVzip", "Context-reconstruction eviction", "up to 170K context", "3-4x cache cut, ~2x decode speedup, negligible loss"],
-        ["Coupled Quant.", "Inter-channel quantization", "low-bit KV", "model quality preserved down to ~1 bit/channel"],
-        ["InfiniGen", "Speculative offload prefetch", "offloading-based serving", "up to 3.0x over prior KV management"],
-        ["PyramidKV", "Layer-adaptive budget", "LongBench", "full-cache quality at ~12% retention"],
-        ["Quest", "Query-aware page selection", "long-dependency tasks", "up to 2.23x self-attention speedup, negligible loss"],
-        ["QuaRot", "Rotation-based 4-bit", "LLaMA-2-70B, W4A4KV4", "<=0.47 perplexity loss, ~99% zero-shot retained"],
+        ["MiniCache", "Cross-layer merge", "LLaMA-2-7B, 4-bit, ShareGPT", "up to 5.0x compression, ~5x throughput, near-lossless", "[PR]"],
+        ["GEAR", "Quant + low-rank + sparse", "4-bit KV", "2.29x peak-memory and 2.38x throughput, near-lossless", "[PP]"],
+        ["PyramidInfer", "Layer-wise eviction", "throughput benchmark", ">54% KV memory cut, 2.2x throughput", "[PR]"],
+        ["ClusterKV", "Semantic-cluster recall", "32K context, 1-2K budget", "~2x faster latency, ~2.5x throughput, negligible loss", "[PR]"],
+        ["KVzip", "Context-reconstruction eviction", "up to 170K context", "3-4x cache cut, ~2x decode speedup, negligible loss", "[PP]"],
+        ["Coupled Quant.", "Inter-channel quantization", "low-bit KV", "model quality preserved down to ~1 bit/channel", "[PR]"],
+        ["InfiniGen", "Speculative offload prefetch", "offloading-based serving", "up to 3.0x over prior KV management", "[PR]"],
+        ["PyramidKV", "Layer-adaptive budget", "LongBench", "full-cache quality at ~12% retention", "[PP]"],
+        ["Quest", "Query-aware page selection", "long-dependency tasks", "up to 2.23x self-attention speedup, negligible loss", "[PR]"],
+        ["QuaRot", "Rotation-based 4-bit", "LLaMA-2-70B, W4A4KV4", "<=0.47 perplexity loss, ~99% zero-shot retained", "[PR]"],
     ],
-    caption="Table 4. Representative methods and author-reported results. Settings differ and the "
-            "figures are not directly comparable (see Section 9.3). Takeaway: headline gains are large "
-            "across the board (2-5x compression or throughput at near-lossless quality), but because "
-            "each is measured differently they cannot be ranked, which is exactly the gap MBE closes.",
-    widths=[1.1, 1.6, 1.7, 2.6],
+    caption="Table 4. Representative methods and author-reported results, with evidence status "
+            "([PR] peer-reviewed/accepted; [PP] preprint; full labels in Supplementary Table S2). Settings "
+            "differ and the figures are not directly comparable (see Section 9.3). Takeaway: headline gains "
+            "are large across the board (2-5x compression or throughput at near-lossless quality), but "
+            "because each is measured differently, and several rest on preprints, they cannot be ranked, "
+            "which is exactly the gap MBE closes.",
+    widths=[1.0, 1.5, 1.6, 2.4, 0.4],
 )
 
 P("Table 5 collates a frequently reported operating point, accuracy retention at a "
@@ -1007,26 +1037,27 @@ P("Table 5 collates a frequently reported operating point, accuracy retention at
   "controlled conditions.")
 
 make_table(
-    headers=["Method", "Family", "Model / setting", "KV budget", "Reported retention"],
+    headers=["Method", "Family", "Model / setting", "KV budget", "Reported retention", "Ev."],
     rows=[
-        ["H2O", "heavy-hitter eviction", "OPT / LLaMA, long-context", "~20%", "near-full on summarisation"],
-        ["PyramidKV", "layer-adaptive eviction", "LLaMA-3, LongBench", "12%", "matches full cache"],
-        ["CAKE", "cascading eviction", "LongBench / NeedleBench", "3.2%", "maintains performance"],
-        ["DynamicKV", "task-adaptive eviction", "Mistral-7B, LongBench", "1.7%", "~85% of full (NIAH at 0.9%)"],
-        ["ChunkKV", "semantic-chunk", "LongBench", "matched ratio", "+8.7% over prior SOTA"],
-        ["RocketKV", "two-stage eviction", "long-context, A100", "up to ~0.25%", "negligible loss (to ~400x)"],
-        ["Palu", "low-rank projection", "LLaMA, perplexity", ">90% reduced", "lower PPL than quant-only"],
-        ["DMC", "learned (retrofit)", "LLaMA-2 7-70B, H100", "25% (4x)", "preserves downstream, >GQA/H2O"],
-        ["Activation Beacon", "learned compression", "128K, NIAH / doc", "12.5% (8x)", "comparable to uncompressed"],
-        ["R-KV", "learned (reasoning)", "math reasoning", "10-16%", "~100-105% of full"],
+        ["H2O", "heavy-hitter eviction", "OPT / LLaMA, long-context", "~20%", "near-full on summarisation", "[PR]"],
+        ["PyramidKV", "layer-adaptive eviction", "LLaMA-3, LongBench", "12%", "matches full cache", "[PP]"],
+        ["CAKE", "cascading eviction", "LongBench / NeedleBench", "3.2%", "maintains performance", "[PR]"],
+        ["DynamicKV", "task-adaptive eviction", "Mistral-7B, LongBench", "1.7%", "~85% of full (NIAH at 0.9%)", "[PP]"],
+        ["ChunkKV", "semantic-chunk", "LongBench", "matched ratio", "+8.7% over prior SOTA", "[PP]"],
+        ["RocketKV", "two-stage eviction", "long-context, A100", "up to ~0.25%", "negligible loss (to ~400x)", "[PP]"],
+        ["Palu", "low-rank projection", "LLaMA, perplexity", ">90% reduced", "lower PPL than quant-only", "[PP]"],
+        ["DMC", "learned (retrofit)", "LLaMA-2 7-70B, H100", "25% (4x)", "preserves downstream, >GQA/H2O", "[PR]"],
+        ["Activation Beacon", "learned compression", "128K, NIAH / doc", "12.5% (8x)", "comparable to uncompressed", "[PP]"],
+        ["R-KV", "learned (reasoning)", "math reasoning", "10-16%", "~100-105% of full", "[PP]"],
     ],
-    caption="Table 5. Author-reported accuracy retention at a stated KV budget, collated from the cited "
-            "works. Settings differ; not a controlled comparison (cf. the MBE protocol, Section 10). "
-            "Takeaway: on self-reported best cases, most methods hold near-full accuracy down to roughly "
-            "10-25 percent of the cache, with the most aggressive points (a few percent) reported mainly by "
-            "layer-adaptive and learned methods; these are claims to be confirmed under matched budgets, not "
-            "a controlled ranking.",
-    widths=[1.0, 1.4, 1.7, 0.9, 1.9],
+    caption="Table 5. Author-reported accuracy retention at a stated KV budget, with evidence status "
+            "([PR]/[PP]; full labels in Supplementary Table S2), collated from the cited works. Settings "
+            "differ; not a controlled comparison (cf. the MBE protocol, Section 10). Takeaway: on "
+            "self-reported best cases, most methods hold near-full accuracy down to roughly 10-25 percent "
+            "of the cache, with the most aggressive points (a few percent) reported mainly by layer-adaptive "
+            "and learned methods; these are claims to be confirmed under matched budgets, not a controlled "
+            "ranking.",
+    widths=[0.95, 1.3, 1.55, 0.8, 1.75, 0.4],
 )
 
 P("The pace and composition of this literature are themselves informative. Figure 3 "
@@ -1129,7 +1160,9 @@ P("Aggressive eviction fails worse in agentic settings, where models read tool "
   "own rules. Second, evidence loss: distant retrieved facts needed for a late "
   "sub-goal are pruned before use. Third, distraction: unbounded accumulation of "
   "low-value observations dilutes attention and degrades reasoning even when nothing "
-  f"is evicted. SideQuest ({C['kariyappa2026sidequest']}) addresses the first two by "
+  "is evicted. Branched execution adds two more: stale or conflicting tool outputs "
+  "that are never invalidated, and cache-retention mismatches when reasoning forks and "
+  f"merges. SideQuest ({C['kariyappa2026sidequest']}) addresses the first two by "
   "reframing cache management as a model-driven auxiliary task in which the reasoning "
   "model itself judges token usefulness, and learned context-curation methods such as "
   f"MEM1 ({C['zhou2025mem1']}), ACON ({C['kang2025acon']}), and memory-as-action "
@@ -1139,7 +1172,12 @@ P("Aggressive eviction fails worse in agentic settings, where models read tool "
   f"the broader design space is surveyed by {C['zhang2024agentmemory']}. Evaluation is "
   f"itself immature: dedicated benchmarks ({C['hu2025memagentbench']}; {C['zhao2026amabench']}) "
   "show that current memory systems master none of accurate retrieval, test-time "
-  "learning, long-range understanding, and selective forgetting simultaneously. "
+  "learning, long-range understanding, and selective forgetting simultaneously. A "
+  "concrete agentic-memory benchmark should fix a long-horizon trace length and "
+  "tool-call count, probe early-instruction retention after many intervening calls, "
+  "test delayed retrieval of evidence introduced far earlier, and report a "
+  "constraint-violation rate alongside task success, so that an agent that succeeds "
+  "while silently dropping its instructions is not scored as correct. "
   f"Causal- and experience-graph memories ({C['zhang2026actmem']}; {C['ye2026memweaver']}) "
   "are the 2026 response, but they remain decoupled from the hardware-level cache they "
   "ultimately consume. "
@@ -1208,7 +1246,13 @@ P("MBE's defining choice is to compare methods at fixed key-value memory budgets
   "in bytes (via the footprint equation of Section 3.3) so that the byte-level savings "
   "of quantization and the token-level savings of eviction lie on one axis: a four-bit "
   "cache and an eviction method that keeps one quarter of the tokens at half precision "
-  "both count as a 25 percent budget. Methods report results at a common ladder of "
+  "both count as a 25 percent budget. Three conventions keep the byte count "
+  "unambiguous: quantization metadata (scales and zero-points) is included in the "
+  "retained bytes; a method that both evicts and quantizes counts the bytes it stores "
+  "after both steps; and for grouped-query, multi-query, and latent attention the "
+  "denominator is that architecture's own full-precision cache, so the budget measures "
+  "compression on top of the architecture rather than crediting it twice. Methods "
+  "report results at a common ladder of "
   "budgets: 50, 25, and 12.5 percent, with an optional aggressive 6.25 percent point. "
   "Fixing the budget removes the commonest incomparability, where one method reports "
   "near-lossless quality at a generous budget and another a higher compression factor "
@@ -1260,6 +1304,18 @@ P("To make compliance concrete and citable, MBE packages a method's results as a
   "The card is the unit that authors fill in and that the survey's accompanying "
   "repository aggregates into a public leaderboard, so that a method's standing is a "
   "matter of a submitted, reproducible artifact rather than a self-reported headline.")
+P("Submission governance keeps cards comparable and auditable. A card is a JSON "
+  "record against a fixed schema (Supplementary Appendix A) carrying: method name and "
+  "family; model checkpoint; per-task accuracy at each budget; peak KV memory, decode "
+  "throughput, time-to-first-token, and maximum batch before out-of-memory; the "
+  "hardware tier; the random seed; and the harness version. Submissions must attach "
+  "the logs that regenerate the numbers, declare hardware, and fix the seed; partial "
+  "runs are allowed but must mark which budgets or tasks were not completed rather than "
+  "omit them silently, and the harness validates schema conformance and budget "
+  "arithmetic before a card is accepted. Two tiers lower the entry cost: a minimal tier "
+  "on small open models for a low-cost functionality check (the tier the seed cards "
+  "use), and a full tier spanning 7-8B, 7-14B, and, where resources permit, >=70B "
+  "models. Validation seed-run logs are provided in Supplementary Appendix B.")
 
 H2("10.4 The open harness and reference results")
 P("To lower the barrier to adoption, the protocol is released as an open, "
@@ -1270,8 +1326,8 @@ P("To lower the barrier to adoption, the protocol is released as an open, "
   "that determine comparability (exact model checkpoints, task subsets and prompt "
   "templates, sequence lengths, and greedy decoding), so that two compliant "
   "submissions are directly comparable. A seed set of reference cards, produced by "
-  "this harness under the fixed budget ladder, populates the leaderboard and provides "
-  "the first internally comparable cross-method picture, replacing the cross-setting "
+  "this harness under the fixed budget ladder, populates the leaderboard and begins "
+  "an internally comparable cross-method record, replacing the cross-setting "
   "caveats that necessarily attach to the author-reported figures of Tables 4 and 5. "
   "Two seed runs are released; they are a functionality and infrastructure check, not "
   "a model-scale result, and should be read as such. On a 0.5-billion-parameter "
@@ -1321,9 +1377,13 @@ P("We state the limits of this work explicitly. First, the survey is narrative a
   "its axes (model suite, task suite, budget ladder) are deliberately revisable in the "
   "open rather than fixed by fiat. "
   "Fourth, our deepest treatment is of text-only decoder LLMs; multimodal and "
-  "encoder-decoder caches are surveyed only briefly (Section 4.4). We regard these "
-  "as scoping choices rather than oversights, and flag them so that readers can "
-  "calibrate the survey's claims.")
+  "encoder-decoder caches are surveyed only briefly (Section 4.4). Fifth, the field is "
+  "preprint-heavy: many 2025-2026 entries are arXiv preprints (labelled [PP] in "
+  "Tables 4 and 5) whose details may change before archival publication, and the "
+  "security claims are contingent on the assumed threat model and deployment "
+  "architecture rather than universal. We regard these as scoping choices and honest "
+  "caveats rather than oversights, and flag them so that readers can calibrate the "
+  "survey's claims.")
 
 # =====================================================================
 # 11. CONCLUSION
@@ -1363,7 +1423,7 @@ P("Two concerns deserve sustained attention. Multi-tenant cache sharing carries 
 H1("Declarations")
 labelled("Funding.", "The authors declare that no funds, grants, or other support were received during the preparation of this manuscript.")
 labelled("Competing interests.", "The authors have no relevant financial or non-financial interests to disclose.")
-labelled("Data availability.", "No new datasets were generated. The Matched-Budget Evaluation (MBE) protocol specification, the open evaluation harness, the KV Compression Card template, and the seed reference results described in Section 10 are released in a public repository at https://github.com/rohithreddybc/kv-cache-compression-mbe, with the evaluation manifest and reference cards also published as a dataset at https://huggingface.co/datasets/Rohithreddybc/kv-cache-compression-mbe and a live leaderboard at https://huggingface.co/spaces/Rohithreddybc/kv-cache-compression-leaderboard; all other works discussed are cited and publicly available.")
+labelled("Data availability.", "No primary empirical dataset was generated. The Matched-Budget Evaluation (MBE) protocol specification, the open evaluation harness, the KV Compression Card template, and the seed reference outputs described in Section 10 are provided as research artifacts in a public repository at https://github.com/rohithreddybc/kv-cache-compression-mbe (licensed Apache-2.0 for code and CC-BY-4.0 for cards/manifests), with the evaluation manifest and reference cards also published as a dataset at https://huggingface.co/datasets/Rohithreddybc/kv-cache-compression-mbe and rendered by a leaderboard Space at https://huggingface.co/spaces/Rohithreddybc/kv-cache-compression-leaderboard; an archival DOI is pending. All other works discussed are cited and publicly available.")
 labelled("Reproducibility.", "All claims in this survey cite publicly available works. The empirical results of Section 10 are reproducible by third parties: the released harness regenerates the reported seed results deterministically (fixed random seed), and any researcher can evaluate a new compression method, or reproduce the 0.5B-3B baselines on free cloud hardware (a clean half-precision run at 7-8B needs a larger-memory accelerator), by supplying a single function to the provided notebook. The data behind the figures is traceable to the cited sources, and the reference list is the single source of truth for all citations.")
 labelled("Ethics approval.", "Not applicable. This review does not involve human participants, their data, or animals.")
 labelled("Author contributions.", "All authors contributed to the conception and design of the survey and approved the final manuscript. [Assign CRediT roles per author, e.g.: Author 1 - Conceptualization, Investigation, Software (the MBE harness), Visualization, Writing - original draft; Author 2 - Investigation, Writing - review & editing; Author 3 - Investigation, Validation; Author 4 - Supervision, Writing - review & editing.]")
