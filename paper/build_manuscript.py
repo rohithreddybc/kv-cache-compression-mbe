@@ -245,10 +245,12 @@ P("Four things set this survey apart. Its organisation is hardware-first: every 
   "channels to prompt-leakage attacks, which prior KV-cache surveys leave out "
   "(Sections 6.2 and 9.4), and it analyses the degradation modes specific to "
   "long-horizon agentic loops and the benchmarking deficit that hides them (Sections "
-  "9.2 and 9.3). Most distinctively, it does not stop at the critique: the "
-  "Matched-Budget Evaluation protocol and its open harness (Section 10) turn that "
-  "critique into an artifact others can adopt, which no prior survey in this area "
-  "offers.")
+  "9.2 and 9.3). Building on that critique, it proposes Matched-Budget Evaluation "
+  "(MBE), a fixed-budget reporting convention released as an open harness and citable "
+  f"card (Section 10); fixed-budget comparison is already implicit in much of the "
+  f"eviction literature and in harnesses such as KVPress ({C['nvidia2024kvpress']}), "
+  "but no prior survey in this area packages it as an adoptable cross-family reporting "
+  "artifact.")
 
 make_table(
     headers=["Survey (year)", "Primary taxonomy / angle", "HW / PIM", "Co-design", "Security", "Agentic", "Eval protocol"],
@@ -261,11 +263,13 @@ make_table(
         [f"{C['jiang2026systemaware']}", "Temporal / spatial / structural (serving)", "High", "Partial", "No", "No", "No"],
         [f"{C['wolters2024cim']}", "Compute-in-memory hardware", "High", "No", "No", "No", "No"],
         [f"{C['zhang2024agentmemory']}", "Agent memory mechanisms", "None", "No", "No", "Yes", "No (agent tasks)"],
-        ["This survey (2026)", "Algorithmic / architectural / system / hardware (4-layer)", "High", "Yes", "Yes", "Yes", "Yes (MBE)"],
+        ["This survey (2026)", "Algorithmic / architectural / system / hardware (4-layer)", "High", "Yes", "Yes", "Yes", "Proposed (MBE)"],
     ],
     caption="Table 1. Positioning of this survey against existing reviews of KV cache and inference "
             "efficiency. No prior survey jointly covers multi-tenant security and agentic degradation, "
-            "and none proposes a standardised evaluation protocol (the right-most column). "
+            "and no prior survey proposes a fixed-budget reporting protocol; task benchmarks (e.g. SCBench) "
+            "and harnesses (e.g. KVPress) exist but are consumed by, not equivalent to, the reporting card "
+            "proposed here (right-most column). "
             "Takeaway: this survey occupies an unfilled niche, defined by the security, agentic, and "
             "evaluation-protocol columns that are empty for every other entry.",
     widths=[1.35, 1.85, 0.6, 0.65, 0.65, 0.6, 0.95],
@@ -319,21 +323,22 @@ P("Sources were identified through three complementary channels, with a search "
   "widely adopted methods. Figure 1 summarises the selection flow: approximately 612 "
   "candidate records were identified, reduced to about 318 after de-duplication and "
   "title screening, about 206 assessed in full text for eligibility and venue "
-  "quality, and 177 retained for detailed analysis and inclusion. The counts are "
+  "quality, and 181 retained for detailed analysis and inclusion. The counts are "
   "approximate because the field is fast-moving and many methods appear concurrently "
-  "as preprints and archival papers; the intent is reproducible coverage rather than "
-  "exhaustive enumeration of an actively growing literature. Of the 208 references in "
-  "this survey, 177 are KV-cache methods or systems analysed in depth; the remaining "
+  "as preprints and archival papers; this is a structured, PRISMA-informed search "
+  "rather than a systematic review, and the intent is transparent, selective coverage "
+  "rather than exhaustive or fully auditable enumeration. Of the 212 references in "
+  "this survey, 181 are KV-cache methods or systems analysed in depth; the remaining "
   "31 are seminal or background works (for example, foundational attention, the "
   "memory wall, and the competing surveys) cited for context.")
 try:
     doc.add_picture("prisma_figure.png", width=Inches(4.7))
     doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     pcap = doc.add_paragraph()
-    pr = pcap.add_run("Fig. 1. PRISMA-style flow of identification, screening, and "
-                      "inclusion for the survey (counts approximate). Takeaway: coverage is "
-                      "reproducible and selective, 177 KV-cache works analysed in depth out of "
-                      "roughly 612 screened.")
+    pr = pcap.add_run("Fig. 1. PRISMA-informed flow of identification, screening, and "
+                      "inclusion for the survey (counts approximate; a structured search, not a "
+                      "systematic review). Takeaway: coverage is selective and transparent, with "
+                      "181 KV-cache works analysed in depth out of roughly 612 screened.")
     pr.bold = True; pr.font.size = Pt(9)
     pcap.alignment = WD_ALIGN_PARAGRAPH.CENTER
 except Exception as e:
@@ -383,8 +388,9 @@ P("During prefill this is a dense matrix-matrix operation with high data reuse, 
   "keys K_1..K_{t-1} and values V_1..V_{t-1}. A cache-free implementation must "
   "re-derive the key and value projections of all preceding tokens at every step; "
   "performing this for each of the T generated tokens incurs O(T^2) redundant "
-  "projection work over the generation, and a naive re-execution of the full "
-  "self-attention at every step is costlier still, at O(T^3). Inference engines "
+  "projection work over the generation; re-executing the full self-attention at every "
+  "step adds O(t^2) attention-score work per step, which sums to O(T^3) over the "
+  "sequence. Inference engines "
   "therefore cache the computed key and value tensors in high-bandwidth memory and "
   "append (k_t, v_t) at each step, so each step adds only O(t) attention work and "
   "O(1) cached vectors, replacing the redundant recomputation with linear memory "
@@ -721,9 +727,11 @@ H2("5.2 Low-rank latent attention")
 H3("5.2.1 Multi-head latent attention")
 P("Larger context windows motivated stronger compression than head sharing alone. "
   f"Multi-head latent attention, introduced in DeepSeek-V2 ({C['deepseek2024mla']}), "
-  "down-projects the context into a low-rank latent vector that is the only quantity "
-  "cached. During decoding the up-projection matrices are absorbed into the query and "
-  "output projections, so the explicit key and value tensors are never reconstructed; "
+  "down-projects the context into a low-rank latent vector that, with a small "
+  "decoupled rotary key component, is what is cached. During decoding the "
+  "up-projection matrices are absorbed into the query and output projections, so the "
+  "explicit content key and value tensors are never reconstructed (the decoupled "
+  "rotary key component is retained explicitly); "
   "this absorption is precisely what makes the method bandwidth-efficient, decoupling "
   "the memory cost from the compute and compressing the representation before it "
   "reaches memory. A "
@@ -750,16 +758,22 @@ P("State-space models depart from attention by maintaining a fixed-size recurren
   "losslessly represent arbitrarily long inputs, and selective state mechanisms "
   f"({C['gu2024mamba']}; {C['daogu2024mamba2']}) and recurrent linear attention "
   f"variants such as RWKV ({C['peng2023rwkv']}) and retentive networks "
-  f"({C['sun2023retnet']}) trade exact recall for bounded memory.")
+  f"({C['sun2023retnet']}) trade exact recall for bounded memory. The dominant recent "
+  f"line is gated linear attention: GLA ({C['yang2024gla']}) adds a data-dependent gate "
+  f"with hardware-efficient chunked training, and Gated DeltaNet "
+  f"({C['yang2025gateddeltanet']}) combines gating with the delta update rule to "
+  "improve associative recall, the classic weakness of fixed-state models on exact "
+  "retrieval.")
 H3("5.3.2 Hybrid topologies")
 P("Hybrid models combine the unbounded recall of attention with the constant memory "
   f"of recurrence. Jamba ({C['lieber2024jamba']}) interleaves Mamba and attention "
   "layers so that most of the depth runs in constant memory while a few attention "
   "layers retain exact local KV caches for precise retrieval. You-only-cache-once "
   f"({C['sun2024yoco']}) restructures the decoder so that a single global cache "
-  f"serves all cross-attention layers, and Infini-attention ({C['munkhdalai2024infini']}) "
-  "augments local attention with a compressive memory for bounded-memory infinite "
-  "context.")
+  f"serves all cross-attention layers, Samba ({C['ren2024samba']}) interleaves Mamba "
+  "with sliding-window attention so that only the window retains an explicit cache, "
+  f"and Infini-attention ({C['munkhdalai2024infini']}) augments local attention with a "
+  "compressive memory for bounded-memory infinite context.")
 
 # =====================================================================
 # 6. SYSTEM-LEVEL
@@ -1037,9 +1051,10 @@ make_table(
     ],
     caption="Table 5. Author-reported accuracy retention at a stated KV budget, collated from the cited "
             "works. Settings differ; not a controlled comparison (cf. the MBE protocol, Section 10). "
-            "Takeaway: most methods hold near-full accuracy down to roughly 10-25 percent of the cache, "
-            "and the aggressive frontier (a few percent) is reached mainly by layer-adaptive and learned "
-            "methods.",
+            "Takeaway: on self-reported best cases, most methods hold near-full accuracy down to roughly "
+            "10-25 percent of the cache, with the most aggressive points (a few percent) reported mainly by "
+            "layer-adaptive and learned methods; these are claims to be confirmed under matched budgets, not "
+            "a controlled ranking.",
     widths=[1.0, 1.4, 1.7, 0.9, 1.9],
 )
 
@@ -1083,7 +1098,10 @@ H2("8.3 Performance-accuracy Pareto frontiers")
 P("Deployment decisions are best framed as a three-dimensional Pareto trade-off "
   "among memory reduction, accuracy preservation, and the latency overhead the "
   "compression itself introduces, illustrated in Figure 4 using the author-reported "
-  "points of Table 5. The "
+  "points of Table 5. Because those points come from different models, tasks, and "
+  "settings, Figure 4 is an indicative envelope of self-reported best cases rather than "
+  "a controlled frontier; producing the controlled version is precisely the purpose of "
+  "the matched-budget protocol of Section 10. The "
   "accuracy axis is strongly task-dependent, but not in the direction sometimes "
   "assumed: multi-step reasoning, such as chain-of-thought arithmetic on GSM8K, is "
   "among the most sensitive workloads, because every intermediate step must remain "
@@ -1211,15 +1229,24 @@ P("Section 9.3 argued that the central obstacle to measurable progress is not a 
   "deliberately not a new benchmark; it is a reporting layer that consumes existing "
   f"task suites such as LongBench ({C['bai2024longbench']}), RULER "
   f"({C['hsieh2024ruler']}), and the KV-cache-centric SCBench ({C['li2025scbench']}), "
-  "and fixes the axes along which their results are compared.")
+  "and fixes the axes along which their results are compared. The matched-budget idea "
+  "is not itself new: fixed-budget reporting is implicit in much of the eviction "
+  "literature, SCBench already evaluates methods through a KV-cache lens, and open "
+  f"harnesses such as KVPress ({C['nvidia2024kvpress']}) benchmark methods at matched "
+  "compression ratios. MBE's narrower contribution is a single cross-family reporting "
+  "card that fixes the budget ladder, pairs accuracy with a required system-metrics "
+  "axis, and is citable as an artifact, rather than a new task benchmark.")
 
 H2("10.1 The matched-budget principle")
 P("The defining choice of MBE is to compare methods at fixed key-value memory "
-  "budgets rather than at each method's own preferred operating point. A budget is "
-  "expressed as the fraction of the full-cache footprint retained, computed from the "
-  "footprint equation of Section 3.3, and methods are required to report results at a "
-  "common ladder of budgets: 50, 25, and 12.5 percent, with an optional aggressive "
-  "6.25 percent point. Fixing the budget removes the most common source of "
+  "budgets rather than at each method's own preferred operating point. A budget is the "
+  "fraction of the full half-precision cache footprint that a method retains, measured "
+  "in bytes (via the footprint equation of Section 3.3) so that the byte-level savings "
+  "of quantization and the token-level savings of eviction lie on one axis: a four-bit "
+  "cache and an eviction method that keeps one quarter of the tokens at half precision "
+  "both count as a 25 percent budget. Methods report results at a common ladder of "
+  "budgets: 50, 25, and 12.5 percent, with an optional aggressive 6.25 percent point. "
+  "Fixing the budget removes the most common source of "
   "incomparability, in which one method reports near-lossless quality at a generous "
   "budget while another reports a higher compression factor at lower quality, and the "
   "two cannot be ranked. Under MBE, every method is read at the same memory cost, so "
@@ -1242,8 +1269,8 @@ P("MBE fixes three axes. The model axis specifies a small, openly available suit
 make_table(
     headers=["Axis", "Required dimension", "Specified values / what to report"],
     rows=[
-        ["Budget", "Retained KV fraction", "50% / 25% / 12.5% (optional 6.25%), computed from the Section 3.3 footprint"],
-        ["Model", "Scale and attention type", "A small open suite covering a 7-8B GQA model, a second 7-14B model, and one >=70B model"],
+        ["Budget", "Retained KV bytes / full fp16 bytes", "50 / 25 / 12.5% (optional 6.25%), measured in bytes so quantization and eviction share one axis"],
+        ["Model", "Scale and attention type", "A small open suite (specific checkpoints pinned in the released harness): e.g. a 7-8B GQA model, a 7-14B model, and one >=70B model"],
         ["Task", "Retrieval", "Long-document QA (e.g., LongBench, SCBench tasks)"],
         ["Task", "Aggregation / tracing", "Multi-hop and aggregation (e.g., RULER)"],
         ["Task", "Instruction following", "Multi-instruction prompts (sensitivity per Chen et al. 2025a)"],
@@ -1276,27 +1303,36 @@ P("To lower the barrier to adoption, the protocol is released as an open, "
   "configuration-driven evaluation harness with method adapters for several widely "
   "used open-source techniques (covering quantization, heavy-hitter eviction, "
   "sliding-window, and layer-adaptive methods), together with the KV Compression Card "
-  "template and a versioned leaderboard. A seed set of reference cards, produced by "
+  "template and a versioned leaderboard. The harness pins the otherwise-free choices "
+  "that determine comparability -- exact model checkpoints, task subsets and prompt "
+  "templates, sequence lengths, and greedy decoding -- so that two compliant "
+  "submissions are directly comparable. A seed set of reference cards, produced by "
   "this harness under the fixed budget ladder, populates the leaderboard and provides "
   "the first internally comparable cross-method picture, replacing the cross-setting "
   "caveats that necessarily attach to the author-reported figures of Tables 4 and 5. "
-  "Two seed runs are released and behave consistently across scale. On a "
-  "0.5-billion-parameter grouped-query model (CPU, float32) and, independently, on a "
-  "3-billion-parameter model (GPU, half-precision weights), the same pattern holds at "
-  "matched 25 percent and 12.5 percent KV budgets on single-needle retrieval: four-bit "
-  "KIVI-style quantization, which retains every token, is lossless (passkey accuracy "
-  "1.0), whereas budget-constrained eviction (attention-sink-plus-window, and a "
-  "simplified heavy-hitter scheme) drops the mid-context needle and fails the task "
-  "(accuracy 0.0). This matches the known weakness of accumulated-attention eviction "
-  "on retrieval that motivates the query-aware and value-aware methods of Section 4.2. "
-  "We also report a negative control honestly: when the model weights and the KV cache "
-  "are both quantized to four bits at once (a 7-8B model loaded in four-bit to fit a "
-  "16 GB accelerator), the compounded error collapses retrieval for every compressed "
-  "configuration, so a clean test of KV-cache quantization requires half-precision "
-  "weights, which at 7-8B needs a larger-memory (for example 40 GB) accelerator. These "
-  "are deliberately simple reference implementations on a single-needle task: a "
-  "functionality and infrastructure check across two model scales, not a multi-task "
-  "model-scale leaderboard, which accrues as external methods are submitted as cards. "
+  "Two seed runs are released; they are a functionality and infrastructure check, not "
+  "a model-scale result, and should be read as such. On a 0.5-billion-parameter "
+  "grouped-query model (CPU, float32) and, independently, on a 3-billion-parameter "
+  "model (GPU, half-precision weights), the same pattern appears at matched 25 percent "
+  "and 12.5 percent KV budgets on single-needle passkey retrieval: four-bit KIVI-style "
+  "quantization, which retains every token, is lossless on this probe (accuracy 1.0), "
+  "whereas the harness's deliberately simplified eviction adapters "
+  "(attention-sink-plus-window, and a basic heavy-hitter scheme) drop the mid-context "
+  "needle and score 0.0. This single-needle outcome is consistent with the known "
+  "weakness of accumulated-attention eviction on exact retrieval (Section 4.2), but it "
+  "does not by itself establish that weakness and is not a verdict on the published "
+  "StreamingLLM or H2O methods, whose faithful implementations retain useful retrieval "
+  "at small budgets -- the simplified adapters here measure the harness, not those "
+  "methods. Single-needle retrieval is moreover a weak probe of losslessness: as "
+  "Sections 4.1.3 and 9.3 note, low-bit robustness is task-dependent and must be "
+  "validated on instruction-following and reasoning, not retrieval alone. We also note "
+  "an infrastructure constraint plainly: a clean half-precision test at 7-8B exceeds a "
+  "free 16 GB accelerator, and loading the 7-8B model itself in four-bit (so that both "
+  "weights and cache are quantized) compounds error and collapses retrieval for every "
+  "compressed configuration -- so the clean 7-8B run was not performed and would need a "
+  "larger-memory (for example 40 GB) accelerator. The seed therefore validates the "
+  "harness and the card format across two scales; a multi-task, model-scale "
+  "leaderboard accrues as external methods are submitted as cards. "
   "External methods are added by submitting a card, so the comparison "
   "stays current as the field moves. We position MBE not as a final answer but as a "
   "minimal, adoptable convention whose value grows with participation, and whose axes "

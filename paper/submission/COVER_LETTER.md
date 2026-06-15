@@ -39,7 +39,7 @@ knowledge, unique to this survey:
    in this area proposes an evaluation protocol; we convert the field's
    benchmarking critique into an adoptable artifact.
 
-The manuscript is ~16,400 words with 208 references (current through June 2026),
+The manuscript is ~16,700 words with 212 references (current through June 2026),
 six tables, and four figures (plus a graphical abstract), and includes a survey
 methodology with a PRISMA-style flow, a limitations section, and full declarations.
 

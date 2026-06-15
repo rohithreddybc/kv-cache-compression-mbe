@@ -86,7 +86,7 @@ Also added: **PRISMA-style flow figure (Fig. 1) + exact screening counts** in §
 
 **New artifacts:** PRISMA flow (Fig. 1), literature-trends chart (Fig. 3), data-derived Pareto (Fig. 4), a **graphical abstract** (`graphical_abstract.png`), a **Limitations** section (§10.5), abstract trimmed to **248 words** (AIR cap 250), and a full **`submission/`** package: cover letter, highlights, submission checklist, suggested reviewers, and a response-to-anticipated-reviewers cheat-sheet.
 
-**Current state:** ~16,400 words, **37 pages**, 11 sections, **208 references** (2026→21), **6 tables, 4 figures**. Estimated composite now ≈ **88-89/100**. The **MBE seed run is done** (0.5B CPU/fp32 + 3B GPU/fp16; 4-bit KV lossless, eviction drops the needle) and is reported in §10.4; a clean 7–8B fp16 run (40 GB GPU) would add scale but is not required.
+**Current state:** ~16,400 words, **37 pages**, 11 sections, **212 references** (2026→21), **6 tables, 4 figures**. Estimated composite now ≈ **88-89/100**. The **MBE seed run is done** (0.5B CPU/fp32 + 3B GPU/fp16; 4-bit KV lossless, eviction drops the needle) and is reported in §10.4; a clean 7–8B fp16 run (40 GB GPU) would add scale but is not required.
 
 ### Still yours to do (documented in submission/SUBMISSION_CHECKLIST.md)
 1. Run the MBE seed leaderboard (5 methods × a 7-8B model × 3 budgets) and add the table — the only item that raises the *acceptance class*, not just polish.

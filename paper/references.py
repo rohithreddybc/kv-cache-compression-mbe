@@ -9,6 +9,14 @@ In-text citations use (Surname Year) keyed by the dict key below.
 
 # key -> (in_text, full_reference)
 REFERENCES = {
+    "nvidia2024kvpress": ("NVIDIA 2024",
+        "NVIDIA (2024). KVPress: LLM KV cache compression made easy. GitHub repository. https://github.com/NVIDIA/kvpress."),
+    "yang2024gla": ("Yang et al. 2024",
+        "Yang, S., Wang, B., Shen, Y., Panda, R., & Kim, Y. (2024). Gated linear attention transformers with hardware-efficient training. In International Conference on Machine Learning (ICML)."),
+    "yang2025gateddeltanet": ("Yang et al. 2025",
+        "Yang, S., Kautz, J., & Hatamizadeh, A. (2025). Gated delta networks: improving Mamba2 with delta rule. In International Conference on Learning Representations (ICLR)."),
+    "ren2024samba": ("Ren et al. 2024",
+        "Ren, L., Liu, Y., Lu, Y., Shen, Y., Liang, C., & Chen, W. (2024). Samba: simple hybrid state space models for efficient unlimited context language modeling. arXiv preprint arXiv:2406.07522."),
     "acharya2024star": ("Acharya et al. 2024",
         "Acharya, S., Jain, A., Munkhdalai, T., et al. (2024). Star Attention: efficient LLM inference over long sequences. arXiv preprint arXiv:2411.17116."),
     "ainslie2023gqa": ("Ainslie et al. 2023",
