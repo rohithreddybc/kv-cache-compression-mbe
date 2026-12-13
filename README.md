@@ -78,6 +78,16 @@ Live leaderboard (Space): https://huggingface.co/spaces/Rohithreddybc/kv-cache-c
 
 If you evaluate under MBE, please cite the survey (see [`CITATION.cff`](CITATION.cff)).
 
+```bibtex
+@misc{singh2026kvcache,
+  title        = {Breaking the Memory Wall: A Survey of Key-Value (KV) Cache Compression for Efficient Large Language Model (LLM) Inference},
+  author       = {Singh, Manpreet and Jajoo, Yash and Bellibatlu, Rohith Reddy},
+  year         = {2026},
+  howpublished = {SSRN 7273098},
+  doi          = {10.2139/ssrn.7273098}
+}
+```
+
 ## License
 
 Code: Apache-2.0. Protocol specification and cards: CC-BY-4.0.

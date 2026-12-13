@@ -3,14 +3,14 @@ message: "If you evaluate KV cache compression under the MBE protocol, please ci
 title: "Breaking the Memory Wall: A Survey of Key-Value (KV) Cache Compression for Efficient Large Language Model (LLM) Inference"
 abstract: "Survey of KV cache compression for LLM inference, introducing the Matched-Budget Evaluation (MBE) protocol for standardized, fixed-budget reporting."
 authors:
-  - given-names: "[Author 1 given name]"
-    family-names: "[Author 1 family name]"
-  - given-names: "[Author 2 given name]"
-    family-names: "[Author 2 family name]"
-  - given-names: "[Author 3 given name]"
-    family-names: "[Author 3 family name]"
-  - given-names: "[Author 4 given name]"
-    family-names: "[Author 4 family name]"
+  - family-names: Singh
+    given-names: Manpreet
+  - family-names: Jajoo
+    given-names: Yash
+  - family-names: Bellibatlu
+    given-names: Rohith Reddy
+    orcid: "https://orcid.org/0009-0003-6083-0364"
+doi: "10.2139/ssrn.7273098"
 year: 2026
 journal: "Artificial Intelligence Review"
 repository-code: "https://github.com/rohithreddybc/kv-cache-compression-mbe"
