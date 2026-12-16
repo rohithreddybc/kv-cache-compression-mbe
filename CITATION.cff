@@ -12,7 +12,6 @@ authors:
     orcid: "https://orcid.org/0009-0003-6083-0364"
 doi: "10.2139/ssrn.7273098"
 year: 2026
-journal: "Artificial Intelligence Review"
 repository-code: "https://github.com/rohithreddybc/kv-cache-compression-mbe"
 url: "https://github.com/rohithreddybc/kv-cache-compression-mbe"
 notes: "Status: under review. Update with DOI on acceptance. The MBE protocol is specified in Section 10 of the paper."
