@@ -61,8 +61,7 @@ python render_card.py cards/mymethod_llama3.1-8b.json > cards/mymethod_llama3.1-
 
 The harness is **adapter-based**: implement one `KVCompressor` interface
 (`methods/base.py`) and MBE handles the budget sweep, task running, and metric
-collection. Reference adapters for KIVI, H2O, SnapKV, StreamingLLM, and PyramidKV
-ship in `methods/`.
+collection. `methods/base.py` defines the adapter interface and the KIVI adapter there is a stub. Simplified KIVI-style, StreamingLLM and H2O versions are in `eval/run_seed.py`. Its KIVI rows use 4-bit at both budgets, so they are not budget-matched.
 
 ## Contributing a result
 
