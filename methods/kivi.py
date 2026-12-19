@@ -1,6 +1,6 @@
 """Reference adapter stub: KIVI (per-channel key / per-token value quantization).
 
-Demonstrates the adapter pattern. Wire `wrap()` to your KIVI kernel and
+Stub only; the working implementation is mbe/compress.py (QuantStore). Demonstrates the adapter pattern. Wire `wrap()` to your KIVI kernel and
 `set_budget()` to the bit-width that realises each retained fraction.
 """
 from .base import KVCompressor

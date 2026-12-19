@@ -61,7 +61,7 @@ python render_card.py cards/mymethod_llama3.1-8b.json > cards/mymethod_llama3.1-
 
 The harness is **adapter-based**: implement one `KVCompressor` interface
 (`methods/base.py`) and MBE handles the budget sweep, task running, and metric
-collection. `methods/base.py` defines the adapter interface and the KIVI adapter there is a stub. Simplified KIVI-style, StreamingLLM and H2O versions are in `eval/run_seed.py`. Its KIVI rows use 4-bit at both budgets, so they are not budget-matched.
+collection. `methods/base.py` defines the adapter interface and the KIVI adapter there is a stub. Simplified KIVI-style (packed 8/4/2-bit), StreamingLLM and H2O versions are in `mbe/` and run through `run_jobs.py` or `eval/run_seed.py`; each run reports target, nominal and achieved bytes (see `IMPLEMENTED_VS_PROPOSED.md`). Cards made before release v1.1-air-r1 used simulated 4-bit quantization at both budgets and are superseded.
 
 ## Contributing a result
 
@@ -96,3 +96,18 @@ Code: Apache-2.0. Protocol specification and cards: CC-BY-4.0.
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rohithreddybc/kv-cache-compression-mbe/blob/main/colab/MBE_seed_run.ipynb)
 
 Run **your** KV cache compression method under MBE on a free Colab GPU and get a citable KV Compression Card: open the notebook, paste one `compress()` function, run all. No local setup. Built-in baselines (KIVI, StreamingLLM, H2O) are included for comparison, and the notebook prints the BibTeX to cite. Submit your card to appear on the [leaderboard](https://huggingface.co/spaces/Rohithreddybc/kv-cache-compression-leaderboard).
+
+## Running the MBE pilot (`run_jobs.py`)
+
+```bash
+pip install -r requirements.txt
+python run_jobs.py --prefetch                 # download both models at the pinned revisions
+python run_jobs.py --smoke --out smoke_out    # small-model checks plus a 3B long-prompt preflight
+python run_jobs.py --out run_out              # full queue: 2 models x 10 configurations x 54 samples
+```
+
+Each sample is checkpointed, so a stopped run resumes by running the same command again. A result is reused only if
+its fingerprint (code, library versions, device, dtype, model revision, settings) matches; otherwise it moves to
+`results/stale/` and reruns. The run ends with `results.zip`, `summary.csv` and `manifest.json` under `--out`.
+Exit code 0 means every expected job has a valid result; 2 means some job failed (see `manifest.json`).
+`MBE_DTYPE=float32|bfloat16|float16` overrides the compute dtype (default: CUDA bfloat16 or float16, MPS bfloat16, CPU float32).

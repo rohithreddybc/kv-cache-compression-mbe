@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """
+SUPERSEDED (harness 0.1.0): quantization here is simulated (quantize then dequantize, tensors stay in
+floating point), so budgets are nominal only. See mbe/ and IMPLEMENTED_VS_PROPOSED.md.
+
 MBE proof-of-concept run (CPU). FAITHFUL KV-cache quantization on a real 0.5B model
 (Qwen2.5-0.5B-Instruct, GQA) over a passkey-retrieval task, at matched bit-budgets.
 

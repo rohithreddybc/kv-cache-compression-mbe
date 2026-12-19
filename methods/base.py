@@ -2,6 +2,9 @@
 
 A method only has to expose how to apply itself at a given retained-KV budget;
 the harness owns the budget ladder, task running, and metric collection.
+
+Status: proposed interface only. The code that runs in this repository is in mbe/ and
+run_jobs.py (see IMPLEMENTED_VS_PROPOSED.md).
 """
 from __future__ import annotations
 from abc import ABC, abstractmethod
