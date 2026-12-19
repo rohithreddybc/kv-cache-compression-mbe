@@ -28,7 +28,7 @@ needle-style retrieval that motivates query-aware methods (survey §4.2). It als
 the eviction + position handling is correct: a clean "needle evicted" failure, not garbage.
 
 > Earlier single-family quantization sweep (`eval/smoke_quant.py`) additionally shows the
-> 2-bit cliff: KV-8bit and KV-4bit are lossless, KV-2bit collapses (card in `cards/`).
+> 2-bit cliff: KV-8bit and KV-4bit are lossless, KV-2bit collapses (card in `cards/superseded/`; simulated quantization, see its README).
 
 ---
 

@@ -1,0 +1,137 @@
+{
+  "harness_version": "mbe-0.4.0",
+  "code_hash": "66b3cebf9779bd3d9bf4f86909d27b738b8cbbddd878e0137ee7a9ce8fa3b7df",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+  "task": "passkey retrieval (synthetic, ~500-2000 tokens, depths 0.1/0.5/0.9)",
+  "hardware": "mps / compute bfloat16 / reference FP16",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "samples_per_config": 54,
+  "run_type": "seed",
+  "results": [
+    {
+      "method": "full",
+      "family": "full",
+      "target": 1.0,
+      "nominal": 1.0,
+      "achieved": 1.0,
+      "target_met": true,
+      "accuracy": 1.0,
+      "ci_low": 0.9335841332189981,
+      "ci_high": 1.0,
+      "n": 54
+    },
+    {
+      "method": "h2o",
+      "family": "eviction",
+      "target": 0.5,
+      "nominal": 0.49799537997132864,
+      "achieved": 0.49994067442434165,
+      "target_met": true,
+      "accuracy": 0.5185185185185185,
+      "ci_low": 0.3885147504846543,
+      "ci_high": 0.6460624396345678,
+      "n": 54
+    },
+    {
+      "method": "kivi-8bit-g64",
+      "family": "quantization",
+      "target": 0.5,
+      "nominal": 0.5,
+      "achieved": 0.5632461878545644,
+      "target_met": false,
+      "accuracy": 1.0,
+      "ci_low": 0.9335841332189981,
+      "ci_high": 1.0,
+      "n": 54
+    },
+    {
+      "method": "streaming",
+      "family": "eviction",
+      "target": 0.5,
+      "nominal": 0.49799537997132864,
+      "achieved": 0.49994067442434165,
+      "target_met": true,
+      "accuracy": 0.3333333333333333,
+      "ci_low": 0.22241243520150356,
+      "ci_high": 0.466392853725497,
+      "n": 54
+    },
+    {
+      "method": "h2o",
+      "family": "eviction",
+      "target": 0.25,
+      "nominal": 0.24899768998566432,
+      "achieved": 0.24997033721217082,
+      "target_met": true,
+      "accuracy": 0.3333333333333333,
+      "ci_low": 0.22241243520150356,
+      "ci_high": 0.466392853725497,
+      "n": 54
+    },
+    {
+      "method": "kivi-4bit-g64",
+      "family": "quantization",
+      "target": 0.25,
+      "nominal": 0.25,
+      "achieved": 0.3180029428173479,
+      "target_met": false,
+      "accuracy": 1.0,
+      "ci_low": 0.9335841332189981,
+      "ci_high": 1.0,
+      "n": 54
+    },
+    {
+      "method": "streaming",
+      "family": "eviction",
+      "target": 0.25,
+      "nominal": 0.24899768998566432,
+      "achieved": 0.24997033721217082,
+      "target_met": true,
+      "accuracy": 0.3333333333333333,
+      "ci_low": 0.22241243520150356,
+      "ci_high": 0.466392853725497,
+      "n": 54
+    },
+    {
+      "method": "h2o",
+      "family": "eviction",
+      "target": 0.125,
+      "nominal": 0.12449884499283216,
+      "achieved": 0.12498516860608541,
+      "target_met": true,
+      "accuracy": 0.09259259259259259,
+      "ci_low": 0.040200542070567336,
+      "ci_high": 0.1991012753065453,
+      "n": 54
+    },
+    {
+      "method": "kivi-2bit-g64",
+      "family": "quantization",
+      "target": 0.125,
+      "nominal": 0.125,
+      "achieved": 0.19538132029873964,
+      "target_met": false,
+      "accuracy": 0.9259259259259259,
+      "ci_low": 0.8244564280657937,
+      "ci_high": 0.9708189446763159,
+      "n": 54
+    },
+    {
+      "method": "streaming",
+      "family": "eviction",
+      "target": 0.125,
+      "nominal": 0.12449884499283216,
+      "achieved": 0.12498516860608541,
+      "target_met": true,
+      "accuracy": 0.18518518518518517,
+      "ci_low": 0.10382574505942957,
+      "ci_high": 0.3083620229137938,
+      "n": 54
+    }
+  ]
+}

@@ -113,8 +113,8 @@ def main():
         "method_family": "KV quantization (KIVI-style: per-channel keys, per-token values)",
         "results": results,
     }
-    os.makedirs(os.path.join(os.path.dirname(__file__), "..", "cards"), exist_ok=True)
-    out = os.path.join(os.path.dirname(__file__), "..", "cards",
+    os.makedirs(os.path.join(os.path.dirname(__file__), "..", "cards", "superseded"), exist_ok=True)
+    out = os.path.join(os.path.dirname(__file__), "..", "cards", "superseded",
                        "smoke_quant_qwen2.5-0.5b.json")
     with open(out, "w") as f:
         json.dump(card, f, indent=2)

@@ -1,9 +1,9 @@
 {
   "protocol": "Matched-Budget Evaluation (MBE)",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Frozen evaluation specification for KV cache compression. Report at these exact settings so results are comparable.",
   "budget_ladder_percent": [50, 25, 12.5, 6.25],
-  "budget_definition": "Fraction of the full-cache footprint retained, computed from M_KV = 2*B*T*L*H_kv*D_head*P.",
+  "budget_definition": "Achieved bytes of the stored tensors divided by the FP16 reference (M_KV = 2*B*T*L*H_kv*D_head*P with P = 2 bytes), including quantization metadata, FP16 residual tokens and eviction indices. Target, nominal and achieved budgets are reported separately.",
   "model_suite": [
     {"id": "meta-llama/Llama-3.1-8B-Instruct", "attention": "GQA", "tier": "7-8B"},
     {"id": "Qwen/Qwen2.5-7B-Instruct", "attention": "GQA", "tier": "7-14B"},

@@ -40,8 +40,23 @@ comparable.
   task suite (consuming existing benchmarks: LongBench, RULER, SCBench, GSM8K, IFEval),
   the fixed KV-budget ladder (50 / 25 / 12.5 / 6.25 %), and the required system metrics.
   Evaluate at these exact settings so results line up.
-- **Results** (`cards/*.json`): submitted **KV Compression Cards** — one method × one
-  model, produced by the open harness under matched budgets.
+- **Results** (`cards/*.json`): **KV Compression Cards**, one file per model, produced by the
+  open harness. Current version: **mbe-0.4.0**, GitHub release
+  [v1.1.1-air-r1](https://github.com/rohithreddybc/kv-cache-compression-mbe/releases/tag/v1.1.1-air-r1).
+  Compressed caches are stored as real tensors, and every row reports three budgets:
+  - `target`: the retained fraction of the FP16 cache the configuration was asked to meet.
+  - `nominal`: what the bit-width or kept-token count implies, ignoring overheads.
+  - `achieved`: measured stored bytes / FP16 reference bytes, including quantization metadata,
+    FP16 residual tokens and eviction indices. `target_met` is true when `achieved <= target`.
+
+  A card has `harness_version`, `code_hash`, `model`, `revision`, `task`, `hardware`, `seeds`,
+  `samples_per_config`, `run_type` and a `results` list of `{method, family, target, nominal,
+  achieved, target_met, accuracy, ci_low, ci_high, n}` rows (accuracy with a 95% Wilson interval).
+  Compare methods on accuracy against **achieved** bytes within one model.
+- **Superseded** (`superseded/cards/`): earlier cards (mbe-0.1.0 / 0.2.0) that used simulated
+  quantization (values rounded but kept in floating point; the 25% and 12.5% KIVI rows ran the same
+  4-bit routine). Their budgets are nominal only. They are not part of the `results` config and are
+  superseded by release v1.1-air-r1. See `superseded/README.md`.
 
 ## Why
 Published KV cache compression results are not comparable (different models, budgets,

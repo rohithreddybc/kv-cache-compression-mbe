@@ -95,7 +95,7 @@ Code: Apache-2.0. Protocol specification and cards: CC-BY-4.0.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rohithreddybc/kv-cache-compression-mbe/blob/main/colab/MBE_seed_run.ipynb)
 
-Run **your** KV cache compression method under MBE on a free Colab GPU and get a citable KV Compression Card: open the notebook, paste one `compress()` function, run all. No local setup. Built-in baselines (KIVI, StreamingLLM, H2O) are included for comparison, and the notebook prints the BibTeX to cite. Submit your card to appear on the [leaderboard](https://huggingface.co/spaces/Rohithreddybc/kv-cache-compression-leaderboard).
+Run **your** KV cache compression method under MBE on a free Colab GPU and get a citable KV Compression Card: open the notebook, paste one `compress()` function, run all. The notebook installs `transformers==5.27.1`, clones the repo at tag `v1.1-air-r1`, and runs on Qwen2.5-0.5B or 3B Instruct on a free T4 (Qwen2.5-7B-Instruct needs a GPU with at least 24 GB in BF16/FP16; 4-bit weights are not supported). The full cache and the built-in baselines (KIVI-style quantization, StreamingLLM, H2O) run alongside your method, and the card at `cards/user_<model>.json` reports target, nominal and achieved budgets. The notebook prints the BibTeX to cite. Submit your card to appear on the [leaderboard](https://huggingface.co/spaces/Rohithreddybc/kv-cache-compression-leaderboard).
 
 ## Running the MBE pilot (`run_jobs.py`)
 
